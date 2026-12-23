@@ -24,9 +24,11 @@ Skybridge is a community desktop-control preview for DeepSeek Harness: screen ob
 
 ## 安装
 
-当前预览可通过本地 `.tgz` 安装。npm 包发布后，可在 DSH 专用终端使用 `dsh plugin add dsh-plugin-skybridge@0.1.2`。社区目录收录与 npm 发布是两个独立步骤；目录条目不代表运行兼容性审核。
+0.1.3 修复面板指令和停止通知缺少消息身份、导致会话恢复失败的问题。升级不会自动修复旧日志；请先备份并针对损坏记录补齐身份，保留正文、序号和时间。
 
-1. 在 DSH Desktop 的「设置」中点击「打开 DSH 终端」。2.0.9 的社区市场没有本地包导入按钮，请在这个专用终端运行 `dsh plugin add "安装包的绝对路径/dsh-plugin-skybridge-0.1.2.tgz"`。该终端会自动指向当前桌面 Profile，无需另装 dsh 或指定一个新 Profile。也支持把参数换为完整插件文件夹的绝对路径。
+当前预览可通过本地 `.tgz` 安装。0.1.3 发布到 npm 后，可在 DSH 专用终端使用 `dsh plugin add dsh-plugin-skybridge@0.1.3`。社区目录收录与 npm 发布是两个独立步骤；目录条目不代表运行兼容性审核。
+
+1. 在 DSH Desktop 的「设置」中点击「打开 DSH 终端」。2.0.9 的社区市场没有本地包导入按钮，请在这个专用终端运行 `dsh plugin add "安装包的绝对路径/dsh-plugin-skybridge-0.1.3.tgz"`。该终端会自动指向当前桌面 Profile，无需另装 dsh 或指定一个新 Profile。也支持把参数换为完整插件文件夹的绝对路径。
 2. 命令成功后，从 DSH 设置中的「重启」菜单重启桌面端。插件会随当前 Profile 加载。包内包含 `package.json`、`cordis.patch.yml`、Host 入口和已编译的 `native/Skybridge.app`。
 3. 在一个普通 Harness 会话中输入：
 
@@ -36,7 +38,7 @@ Skybridge is a community desktop-control preview for DeepSeek Harness: screen ob
 5. 切换到目标应用，在面板输入具体任务并发送。模型用 `sky_observe` 观察，用 `sky_annotate` 引导，或用 `sky_action` 根据当前授权执行一个动作。观察时不要切换应用。
 6. 要结束时点固定在面板底部的「停止」。再次使用需在 Harness 重新调用 `sky_start`，然后由用户手动开启。
 
-0.1.2 升级：先在旧版面板停止协作，在上述 DSH 专用终端再次执行 `dsh plugin add`，参数使用新版 .tgz 的绝对路径，然后从设置重启 DSH。这个命令会按同一个包名更新，无需先卸载。新面板右上角应显示 **0.1.2 / PREVIEW**。
+0.1.3 升级：先在旧版面板停止协作，在上述 DSH 专用终端再次执行 `dsh plugin add`，参数使用新版 .tgz 的绝对路径，然后从设置重启 DSH。这个命令会按同一个包名更新，无需先卸载。新面板右上角应显示 **0.1.3 / PREVIEW**。
 
 本次修复没有自动修改已安装的 DSH Profile 或重启正在运行的 DSH。0.1.2 已完成本地编译、真实 SDK 接口与原生状态回归；**新版在真实桌面上执行任务的端到端验证仍待完成**。
 

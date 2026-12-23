@@ -1,3 +1,10 @@
+# 0.1.3 · 2026-12-23
+
+- 修复面板指令 `steer` 和停止通知 `inject` 传入不完整消息的问题。现在使用 Harness `createUserMessage()` 生成唯一 id、固定 user role 和不可变消息，同时保留原 source。
+- 增加真实 DSH 事件校验和 JSON 持久化后两次恢复的回归测试，覆盖重复指令、停止通知、inbox 与消息身份一致性。
+- 增加 `@deepseek-ai/dsh-llm` 宿主 peer 声明和测试用 `dsh-session` 依赖。
+- 旧版已经写入的损坏历史需单独备份修复；插件不会自动改写会话日志。
+
 # 0.1.2 · 2026-12-18
 
 - 新增 auto / vision / ocr / hybrid 观察模式。有本地截图授权、图片附件服务且模型支持图片时，默认自动走 vision，跳过全屏 OCR；其他情况返回 OCR，并说明回退原因。

@@ -1,3 +1,5 @@
+import { createUserMessage } from '@deepseek-ai/dsh-llm';
+
 const TYPES = new Set(['click', 'double_click', 'right_click', 'scroll', 'type', 'key']);
 const KEYS = new Set(['Return', 'Tab', 'Escape', 'Space', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'a', 'c', 'v', 'x', 'z', 's', 'f', 'l']);
 
@@ -28,11 +30,11 @@ export class SkyController {
       if (event.event === 'stopped') {
         this.epoch++;
         const agent = this.owner; this.owner = null;
-        agent?.inject?.({ content: [{ type: 'text', text: `Skybridge 已停止：${event.reason}。不要重启或继续桌面操作，除非用户再次要求。` }], source: { kind: 'plugin', plugin: 'dsh-plugin-skybridge' } });
+        agent?.inject?.(createUserMessage({ content: [{ type: 'text', text: `Skybridge 已停止：${event.reason}。不要重启或继续桌面操作，除非用户再次要求。` }], source: { kind: 'plugin', plugin: 'dsh-plugin-skybridge' } }));
       }
       if (event.event === 'instruction' && this.owner && typeof event.text === 'string') {
         const text = event.text.trim().slice(0, 8000);
-        if (text) this.owner.steer({ content: [{ type: 'text', text }], source: { kind: 'user' } });
+        if (text) this.owner.steer(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }));
       }
     });
   }

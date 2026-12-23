@@ -1,3 +1,10 @@
+# 0.1.3 session identity fix · 2026-12-23
+
+- Before the fix, the new regression failed in the real DSH validator with `session event at seq 2 lacks an identified message`.
+- After using the SDK message constructor for both paths, all 45 Node/SDK tests passed with no skips.
+- The regression serializes inbox and user/message events to JSON and restores them twice using `Session.create`; ids are distinct for repeated instructions and preserved across event copies and restores. The legacy shape is explicitly rejected.
+- This verifies the persistence contract on Harness 0.1.5-rc.1. A live desktop restart/resume and model-driven desktop task remain to be verified by the user.
+
 # Validation record · 0.1.2 · 2026-12-18
 
 ## Verified for this revision
