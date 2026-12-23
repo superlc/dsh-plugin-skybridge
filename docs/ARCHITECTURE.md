@@ -1,3 +1,13 @@
+# Embedded panel (0.2.0-dsh03.1)
+
+The DSH Client registers a session header entry and sidebar.right.pane.tab. It uses host theme tokens and React from the host module table. No iframe or additional HTTP server is created.
+
+Client actions and long-lived state reads use the existing authenticated Connection/Gateway. SkybridgeUI only accepts owner Peers with interactions=answer. Start and approve are user-only RPCs, never exposed as model tools. Both start-assist and approve recheck Harness approval policy. Native state validates modes, displays, permission state and matching pending request IDs.
+
+PanelState publishes ephemeral state only to the owning conversation; stop clears screenshots, draft and approvals. The client drops older revisions and retired helper generations. Native helper communication remains private stdin/stdout. Embedded mode emits UI messages on this pipe and leaves its standalone window hidden; guide annotations still use a separate transparent overlay. Explicit approval can return focus from the DSH parent application to the previously observed target.
+
+The remaining document describes the original native capture/input engine.
+
 # Architecture
 
 ```text

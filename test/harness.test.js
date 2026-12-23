@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-let plugin;
-try { plugin = await import('../src/index.js'); }
+let plugin; let Context;
+try { plugin = await import('../src/index.js'); ({ Context } = await import('@deepseek-ai/cordis')); }
 catch (error) { if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error; }
 function fixture(services = {}) {
  const definitions = new Map(); const hooks = new Map();
- plugin.apply({ tools:{register: d => definitions.set(d.name,d)}, on: (name,fn)=>hooks.set(name,fn), get: name=>services[name] });
+ const ctx = new Context();
+ ctx.reflect.provide('tools', {register: d => definitions.set(d.name,d)});
+ for (const [name,value] of Object.entries(services)) ctx.reflect.provide(name,value);
+ const disposers=[]; const originalOn=ctx.on.bind(ctx);
+ ctx.on=(name,fn)=>{ if(name==='dispose') { disposers.push(fn); hooks.set(name,()=>disposers.forEach(f=>f())); } return originalOn(name,fn); };
+ plugin.apply(ctx);
  return { definitions, hooks, exec: {agent:{session:{requestHeader:()=>({config:{provider:'test',model:'text-only'}})},options:{}},signal:new AbortController().signal} };
 }
 test('actual Harness SDK accepts all six tool schemas', {skip:!plugin}, () => {

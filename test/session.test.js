@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { Session, snapshotSessionEvent } from '@deepseek-ai/dsh-session';
+import { snapshotSessionEvent, buildSessionHeader, checkSessionLog } from '@deepseek-ai/dsh-session';
+import { Session } from '@deepseek-ai/dsh-session-store';
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data';
 import { SkyController } from '../src/controller.js';
+
+function restore(id, events) {
+  const header = buildSessionHeader(id);
+  const log = checkSessionLog(id, header, events);
+  return Session.fromData(new ArraySessionData(log), { mode: 'restore' });
+}
 
 test('panel instructions and stop notices survive durable session replay with stable identities', async () => {
   const bridge = new EventEmitter();
@@ -12,8 +20,8 @@ test('panel instructions and stop notices survive durable session replay with st
   const messages = [];
   const receive = message => {
     messages.push(message);
-    events.push({ type: 'agent/inbox/spliced', seq: events.length, time: 1, data: { target: 'steering', start: 0, inserted: [message] } });
-    events.push({ type: 'agent/inbox/spliced', seq: events.length, time: 2, data: { target: 'steering', start: 0, removedCount: 1, inserted: [] } });
+    events.push({ type: 'agent/inbox/spliced', seq: events.length, time: 1, data: { target: 'next-step', start: 0, inserted: [message] } });
+    events.push({ type: 'agent/inbox/spliced', seq: events.length, time: 2, data: { target: 'next-step', start: 0, removedCount: 1, inserted: [] } });
     events.push({ type: 'user/message', seq: events.length, time: 3, surfaceOp: 'append', data: message });
   };
   const agent = { steer: receive, inject: receive };
@@ -27,8 +35,8 @@ test('panel instructions and stop notices survive durable session replay with st
   // Use the actual gateway/load validator, not a mock of its contract.
   const persisted = JSON.parse(JSON.stringify(events));
   persisted.forEach(snapshotSessionEvent);
-  const restored = Session.create('skybridge-replay-regression', persisted);
-  const restoredAgain = Session.create(restored.id, JSON.parse(JSON.stringify(restored.snapshotEvents())));
+  const restored = restore('skybridge-replay-regression', persisted);
+  const restoredAgain = restore(restored.id, JSON.parse(JSON.stringify(restored.snapshotEvents())));
   assert.equal(new Set(messages.map(m => m.id)).size, 3);
   messages.forEach((message, i) => {
     assert.ok(message.id);
@@ -46,5 +54,5 @@ test('panel instructions and stop notices survive durable session replay with st
 test('DSH replay rejects the incomplete message shape emitted by Skybridge 0.1.2', () => {
   const event = { type: 'user/message', seq: 0, time: 1, surfaceOp: 'append', data: { content: [{ type: 'text', text: 'legacy' }], source: { kind: 'user' } } };
   assert.throws(() => snapshotSessionEvent(event), /lacks an identified message/);
-  assert.throws(() => Session.create('legacy-replay', [event]), /lacks an identified message/);
+  assert.throws(() => restore('legacy-replay', [event]), /lacks an identified message/);
 });
