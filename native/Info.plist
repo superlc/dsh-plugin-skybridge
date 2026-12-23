@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>dev.skybridge.dsh.companion</string>
+<key>CFBundleName</key><string>Skybridge</string>
+<key>CFBundleDisplayName</key><string>Skybridge</string>
+<key>CFBundleExecutable</key><string>Skybridge</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.2</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>仅在你点击听写时采集语音，生成本地指令草稿。</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>使用本机语音识别生成文字草稿；草稿由你确认后发送到 Harness。</string>
+</dict></plist>

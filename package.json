@@ -1,0 +1,70 @@
+{
+  "name": "dsh-plugin-skybridge",
+  "version": "0.1.2",
+  "description": "Skybridge · DeepSeek Harness macOS 桌面协作：屏幕观察、语音指令、引导标注与会话授权控制",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "native",
+    "ui",
+    "scripts",
+    "test",
+    "docs",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "computer-use",
+    "desktop"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/superlc/dsh-plugin-skybridge.git"
+  },
+  "homepage": "https://github.com/superlc/dsh-plugin-skybridge#readme",
+  "bugs": {
+    "url": "https://github.com/superlc/dsh-plugin-skybridge/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.1.5-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build-native.mjs",
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/index.js && node --check src/bridge.js && node --check src/controller.js && node --check src/observations.js && node --check ui/app.js",
+    "preview": "node scripts/preview.mjs",
+    "pack:plugin": "npm pack --ignore-scripts"
+  }
+}

@@ -1,0 +1,18 @@
+import { mkdir, copyFile, cp } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+const root = fileURLToPath(new URL('..', import.meta.url));
+if (process.platform !== 'darwin') throw new Error('原生辅助进程必须在 macOS + Xcode Command Line Tools 上构建');
+const app = join(root, 'native/Skybridge.app');
+const contents = join(app, 'Contents');
+const cache = process.env.SKYBRIDGE_BUILD_CACHE || join(root, '.build-cache');
+await mkdir(join(contents, 'MacOS'), { recursive: true });
+await mkdir(join(contents, 'Resources'), { recursive: true });
+await mkdir(cache, { recursive: true });
+await copyFile(join(root, 'native/Info.plist'), join(contents, 'Info.plist'));
+await cp(join(root, 'ui'), join(contents, 'Resources/ui'), { recursive: true });
+execFileSync('xcrun', ['swiftc', '-swift-version', '5', '-O', '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos14.0`, '-module-cache-path', cache, join(root, 'native/Skybridge.swift'), join(root, 'native/InputControl.swift'), join(root, 'native/Observation.swift'), join(root, 'native/InputControlTests.swift'), join(root, 'native/main.swift'), '-o', join(contents, 'MacOS/Skybridge')], { stdio: 'inherit' });
+execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', app], { stdio: 'inherit' });
+execFileSync(join(contents, 'MacOS/Skybridge'), ['--self-test'], { stdio: 'inherit' });
+console.log('Built locally signed helper:', app);
