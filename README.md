@@ -6,13 +6,13 @@
 
 ## 安装
 
-启用 Next 的“插件 → 内置插件配置 → 自动电脑操作”，完成该原生插件需要的系统与应用权限。安装本地包：
+启用 Next 的“插件 → 内置插件配置 → 自动电脑操作”，完成该原生插件需要的系统与应用权限。安装指定版本：
 
 ```sh
-dsh plugin add /absolute/path/dsh-plugin-skybridge-0.3.0-next.2.tgz
+dsh plugin add dsh-plugin-skybridge@0.3.0-next.2
 ```
 
-安装包尚未发布到 npm；不要使用此版本号安装 registry 包。低于 rc.3 的 SDK 会被 peerDependencies 拒绝。DSH 的版本检查包含预发布版本，rc.3、rc.5 和更高版本均可通过此范围。插件不安装第二份 CUA provider，不修改 Next 的授权设置。
+原生 Next 预发布版本使用 npm 的 `next` 标签，也可通过 `dsh plugin add dsh-plugin-skybridge@next` 安装。低于 rc.3 的 SDK 会被 peerDependencies 拒绝。DSH 的版本检查包含预发布版本，rc.3、rc.5 和更高版本均可通过此范围。插件不安装第二份 CUA provider，不修改 Next 的授权设置。
 
 ## 使用
 
