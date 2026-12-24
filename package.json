@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-skybridge",
-  "version": "0.3.0-next.2",
+  "version": "0.3.0",
   "description": "Skybridge · 基于 Next 原生 CUA 的内嵌协作、辅助功能优先与本地结果验证",
   "type": "module",
   "main": "src/index.js",
@@ -64,7 +64,8 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org"
+    "registry": "https://registry.npmjs.org",
+    "tag": "latest"
   },
   "engines": {
     "node": ">=22.18.0"

@@ -6,13 +6,13 @@
 
 ## 安装
 
-启用 Next 的“插件 → 内置插件配置 → 自动电脑操作”，完成该原生插件需要的系统与应用权限。安装指定版本：
+启用 Next 的“插件 → 内置插件配置 → 自动电脑操作”，完成该原生插件需要的系统与应用权限。默认安装最新正式版：
 
 ```sh
-dsh plugin add dsh-plugin-skybridge@0.3.0-next.2
+dsh plugin add dsh-plugin-skybridge
 ```
 
-原生 Next 预发布版本使用 npm 的 `next` 标签，也可通过 `dsh plugin add dsh-plugin-skybridge@next` 安装。低于 rc.3 的 SDK 会被 peerDependencies 拒绝。DSH 的版本检查包含预发布版本，rc.3、rc.5 和更高版本均可通过此范围。插件不安装第二份 CUA provider，不修改 Next 的授权设置。
+默认安装跟随 npm 的 `latest` 标签，0.3.0 正式版使用原生 Next CUA。固定安装本次正式版可使用 `dsh plugin add dsh-plugin-skybridge@0.3.0`；`next` 标签保留预发布版本。低于 rc.3 的 SDK 会被 peerDependencies 拒绝。DSH 的版本检查包含预发布版本，rc.3、rc.5 和更高版本均可通过此范围。插件不安装第二份 CUA provider，不修改 Next 的授权设置。
 
 ## 使用
 
@@ -42,4 +42,4 @@ npm run check
 npm test
 ```
 
-测试使用真实 rc.5 CUA 对象 API，原生通道由测试 dispatcher 模拟；不操作真实桌面。迁移范围、验证及限制见 [NEXT-MIGRATION.md](docs/NEXT-MIGRATION.md)。
+测试使用真实 rc.3 和 rc.5 CUA 对象 API，原生通道由测试 dispatcher 模拟；不操作真实桌面。迁移范围、验证及限制见 [NEXT-MIGRATION.md](docs/NEXT-MIGRATION.md)。

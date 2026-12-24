@@ -1,3 +1,9 @@
+# 0.3.0
+
+- 将 0.3.0-next.2 的原生 Next CUA 实现提升为正式版，npm latest 标签指向 0.3.0。
+- 默认安装命令改为 dsh plugin add dsh-plugin-skybridge，保留 >=0.3.0-rc.3 的 SDK 依赖范围。
+- 更新侧栏版本标识与安装、迁移说明；运行接口与预发布版一致。
+
 # 0.3.0-next.2（Next 预发布）
 
 - 将 DSH peer 范围调整为 >=0.3.0-rc.3，无固定版本和上限，接受 DSH 后续预发布版本。
