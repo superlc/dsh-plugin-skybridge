@@ -142,9 +142,9 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
                 }
             case "observe":
                 let options = try ObservationOptions(params, shareImages: shareImages)
-                let f = try await observe(id: id, options: options)
-                lastTimings = f.timings
-                respond(id, observationResult(f, options: options))
+                let result = try await observeUntil(id: id, options: options, params: params)
+                lastTimings = result["timings"] as? [String: Double] ?? [:]
+                respond(id, result)
             case "annotate":
                 let f = try checkedFrame(params["frameId"] as? String ?? "")
                 let x = try coordinate(params["x"]); let y = try coordinate(params["y"])
@@ -178,6 +178,30 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
         if options.includesImage { result["jpeg"] = f.jpeg.base64EncodedString() }
         return result
     }
+    func observeUntil(id: Int, options: ObservationOptions, params: [String: Any], execution: Pending? = nil) async throws -> [String: Any] {
+        let condition = try TextCondition(params)
+        guard condition.expected == nil || options.usesOCR else { throw failure("屏幕文字验证需要 OCR 或 hybrid") }
+        let start = monotonicTime(); let epoch = generation
+        let deadline = start + Double(condition.timeoutMs) / 1000
+        var attempts = 0; var firstApp: pid_t?
+        while true {
+            try requireActive()
+            guard epoch == generation, !cancelled.contains(id) else { throw failure("等待已取消") }
+            let f = try await observe(id: id, options: options, execution: execution)
+            if let firstApp { guard firstApp == f.app.processIdentifier else { frame = nil; throw failure("等待期间目标应用改变") } } else { firstApp = f.app.processIdentifier }
+            attempts += 1
+            let matched = condition.matches(f.text)
+            if condition.expected == nil || matched || monotonicTime() >= deadline || attempts >= 8 {
+                var result = observationResult(f, options: options)
+                if let expected = condition.expected {
+                    result["condition"] = ["status": matched ? "matched" : "timeout", "scope": "visible_screen_text", "expectedText": expected, "attempts": attempts, "waitMs": elapsedMs(start)] as [String: Any]
+                }
+                return result
+            }
+            let delay = min(deadline - monotonicTime(), min(1.0, Double(attempts) * 0.25))
+            if delay > 0 { try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+        }
+    }
     func observe(id: Int, options: ObservationOptions, execution: Pending? = nil) async throws -> Frame {
         let start = monotonicTime()
         try requireActive()
@@ -187,6 +211,7 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
         guard !options.includesImage || shareImages else { throw failure("截图共享未授权") }
         guard CGPreflightScreenCaptureAccess() else { throw failure("需要在系统设置中授予录屏权限，并重新打开插件") }
         guard let target = NSWorkspace.shared.frontmostApplication, target.processIdentifier != ProcessInfo.processInfo.processIdentifier else { throw failure("先点击要协作的应用，再要求观察") }
+        if let execution { guard target.processIdentifier == execution.frame.app.processIdentifier else { throw failure("操作后目标应用改变，请重新观察") } }
         capturing = true; frame = nil; defer { capturing = false }; let epoch = generation
         overlay?.orderOut(nil)
         let captureStart = monotonicTime()
@@ -242,12 +267,15 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
     }
 
     func validate(_ a: [String: Any]) throws {
+        _ = try TextCondition(a)
+        guard a["expectText"] == nil || a["observeAfter"] as? Bool != false else { throw failure("条件验证需要后续观察") }
         if let raw = a["observeAfter"] { guard raw is Bool else { throw failure("observeAfter 必须是布尔值") } }
         if let raw = a["settleMs"] { guard let ms = raw as? Int, ms >= 0, ms <= 2000 else { throw failure("settleMs 必须是 0–2000 的整数") } }
-        guard let kind = a["kind"] as? String, ["click", "double_click", "right_click", "scroll", "type", "key"].contains(kind), let reason = a["reason"] as? String, !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, reason.count <= 500 else { throw failure("无效操作或缺少操作目的") }
-        if ["click", "double_click", "right_click", "scroll"].contains(kind) { _ = try coordinate(a["x"]); _ = try coordinate(a["y"]) }
-        if kind == "type" {
+        guard let kind = a["kind"] as? String, ["click", "double_click", "right_click", "scroll", "type", "fill", "key"].contains(kind), let reason = a["reason"] as? String, !reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, reason.count <= 500 else { throw failure("无效操作或缺少操作目的") }
+        if ["click", "double_click", "right_click", "scroll", "fill"].contains(kind) { _ = try coordinate(a["x"]); _ = try coordinate(a["y"]) }
+        if kind == "type" || kind == "fill" {
             guard let text = a["text"] as? String, !text.isEmpty, text.utf16.count <= 2000, !text.unicodeScalars.contains(where: { $0.value < 32 && $0.value != 9 && $0.value != 10 && $0.value != 13 || $0.value == 127 }) else { throw failure("无效的输入文字") }
+            if kind == "fill" { guard !text.contains(where: { $0 == "\n" || $0 == "\r" || $0 == "\t" }) else { throw failure("fill 不允许换行或 Tab") } }
         }
         if kind == "scroll" { guard let delta = a["deltaY"] as? Int, delta != 0, abs(delta) <= 800 else { throw failure("滚动量超出范围") } }
         if kind == "key" {
@@ -256,7 +284,10 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
         }
     }
     let keyCodes: [String: CGKeyCode] = ["Return":36, "Tab":48, "Escape":53, "Space":49, "Backspace":51, "ArrowUp":126, "ArrowDown":125, "ArrowLeft":123, "ArrowRight":124, "Home":115, "End":119, "PageUp":116, "PageDown":121, "a":0, "c":8, "v":9, "x":7, "z":6, "s":1, "f":3, "l":37]
-    func post(_ event: CGEvent?) { event?.setIntegerValueField(.eventSourceUserData, value: injectionTag); event?.post(tap: .cghidEventTap) }
+    func post(_ event: CGEvent?) throws {
+        guard let event else { throw failure("无法创建键鼠事件") }
+        event.setIntegerValueField(.eventSourceUserData, value: injectionTag); event.post(tap: .cghidEventTap)
+    }
     func executePending(_ id: Int) async {
         guard let p = pending, p.id == id, inputControl.approve(id) else { return }
         pending = nil; sendUI(["type": "cancelled"])
@@ -271,6 +302,8 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
         update()
         var hidden = false
         var followup = ActionObservation()
+        var progress = InputProgress()
+        var fieldVerified: Bool?
         var timings: [String: Double] = ["approvalWaitMs": elapsedMs(p.requestedAt)]
         defer {
             inputControl.finish(p.id)
@@ -302,16 +335,20 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
             window.orderOut(nil); overlay?.orderOut(nil); hidden = true
             let inputStart = monotonicTime()
             let a = p.action; let kind = a["kind"] as! String
-            if ["click", "double_click", "right_click", "scroll"].contains(kind) {
+            var field: AXUIElement?
+            if ["click", "double_click", "right_click", "scroll", "fill"].contains(kind) {
                 let point = CGPoint(x: f.bounds.minX + min((try coordinate(a["x"])) * f.bounds.width, f.bounds.width - 1), y: f.bounds.minY + min((try coordinate(a["y"])) * f.bounds.height, f.bounds.height - 1))
-                post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left))
-                if kind == "scroll" { post(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(a["deltaY"] as! Int), wheel2: 0, wheel3: 0)) }
+                if kind == "fill" { field = try editableField(at: point, app: f.app) }
+                try checkExecution(p)
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == f.app.processIdentifier else { throw failure("焦点已改变") }
+                try post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)); progress.posted()
+                if kind == "scroll" { try post(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(a["deltaY"] as! Int), wheel2: 0, wheel3: 0)); progress.posted() }
                 else {
                     let right = kind == "right_click"
                     for click in 1...(kind == "double_click" ? 2 : 1) {
                         for type: CGEventType in [right ? .rightMouseDown : .leftMouseDown, right ? .rightMouseUp : .leftMouseUp] {
                             let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: right ? .right : .left)
-                            event?.setIntegerValueField(.mouseEventClickState, value: Int64(click)); post(event)
+                            event?.setIntegerValueField(.mouseEventClickState, value: Int64(click)); try post(event); progress.posted()
                         }
                     }
                 }
@@ -320,18 +357,35 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
                 for modifier in a["modifiers"] as? [String] ?? [] {
                     switch modifier { case "command": flags.insert(.maskCommand); case "shift": flags.insert(.maskShift); case "control": flags.insert(.maskControl); case "option": flags.insert(.maskAlternate); default: break }
                 }
-                for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: keyCodes[a["key"] as! String]!, keyDown: down); e?.flags = flags; post(e) }
-            } else if kind == "type" {
+                for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: keyCodes[a["key"] as! String]!, keyDown: down); e?.flags = flags; try post(e); progress.posted() }
+            }
+            if kind == "type" || kind == "fill" {
+                if let field {
+                    try await Task.sleep(nanoseconds: 80_000_000); try checkExecution(p); try requireFieldFocus(field, app: f.app)
+                    for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: keyCodes["a"]!, keyDown: down); e?.flags = .maskCommand; try post(e); progress.posted() }
+                    try await Task.sleep(nanoseconds: 50_000_000); try checkExecution(p); try requireFieldFocus(field, app: f.app)
+                }
                 // Whole Unicode characters: never split surrogate pairs and never modify the clipboard.
                 for character in a["text"] as! String {
                     try checkExecution(p)
                     guard NSWorkspace.shared.frontmostApplication?.processIdentifier == f.app.processIdentifier else { throw failure("文字输入已中断，可能已输入部分内容") }
+                    if let field { try requireFieldFocus(field, app: f.app) }
                     let units = Array(String(character).utf16)
                     for down in [true, false] {
                         let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)
-                        units.withUnsafeBufferPointer { event?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: $0.baseAddress!) }; post(event)
+                        units.withUnsafeBufferPointer { event?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: $0.baseAddress!) }; try post(event); progress.posted()
                     }
+                    progress.typed()
                     try await Task.sleep(nanoseconds: 5_000_000)
+                }
+                if let field {
+                    let deadline = monotonicTime() + 0.6
+                    repeat {
+                        try checkExecution(p); try requireFieldFocus(field, app: f.app)
+                        fieldVerified = (try axAttribute(field, kAXValueAttribute) as? String) == a["text"] as? String
+                        if fieldVerified == true { break }
+                        try await Task.sleep(nanoseconds: 50_000_000)
+                    } while monotonicTime() < deadline
                 }
             }
             try checkExecution(p)
@@ -345,23 +399,30 @@ final class Panel: NSPanel { override var canBecomeKey: Bool { true }; override 
                     try await Task.sleep(nanoseconds: UInt64(a["settleMs"] as? Int ?? 250) * 1_000_000)
                     timings["settleMs"] = elapsedMs(settleStart)
                     try checkExecution(p)
-                    let observed = try await observe(id: p.id, options: options, execution: p)
+                    let observed = try await observeUntil(id: p.id, options: options, params: a, execution: p)
                     try checkExecution(p)
-                    followup.completed(observationResult(observed, options: options))
+                    followup.completed(observed)
                 } catch {
                     if p.generation == generation { frame = nil }
                     followup.failed(error.localizedDescription)
+                    followup.resultForRecovery(waitForUser: inputControl.interruption != nil || cancelled.contains(p.id) || p.generation != generation)
                 }
                 timings["observeAfterMs"] = elapsedMs(observationStart)
             }
             timings["actionTotalMs"] = elapsedMs(p.requestedAt)
             if p.generation == generation { lastTimings = timings }
-            var result: [String: Any] = ["executed": true, "kind": kind, "timings": timings, "verification": "Input injected. Call sky_observe to check actual application result."]
+            var result: [String: Any] = ["executed": true, "inputSent": progress.inputSent, "charactersSent": progress.charactersSent, "kind": kind, "timings": timings, "verification": "Input posted. Inspect the returned state to verify the requested outcome."]
+            if let fieldVerified { result["fieldVerification"] = ["status": fieldVerified ? "matched" : "mismatch", "scope": "editable_field_value"] }
             result.merge(followup.result) { _, new in new }
             respond(p.id, result)
             if p.generation == generation { notice(followup.frameID != nil ? "操作已发送，新画面已返回模型验证" : "操作已发送，等待重新观察验证") }
         } catch {
-            reject(p.id, error.localizedDescription)
+            if progress.inputSent {
+                let userInterrupted = inputControl.interruption != nil || cancelled.contains(p.id) || p.generation != generation
+                var result = progress.interrupted(error.localizedDescription, waitForUser: userInterrupted)
+                result["kind"] = p.action["kind"]; result["timings"] = timings
+                respond(p.id, result)
+            } else { reject(p.id, error.localizedDescription) }
             if p.generation == generation { notice(error.localizedDescription) }
         }
     }

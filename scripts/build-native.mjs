@@ -12,7 +12,7 @@ await mkdir(join(contents, 'Resources'), { recursive: true });
 await mkdir(cache, { recursive: true });
 await copyFile(join(root, 'native/Info.plist'), join(contents, 'Info.plist'));
 await cp(join(root, 'ui'), join(contents, 'Resources/ui'), { recursive: true });
-execFileSync('xcrun', ['swiftc', '-swift-version', '5', '-O', '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos14.0`, '-module-cache-path', cache, join(root, 'native/Skybridge.swift'), join(root, 'native/InputControl.swift'), join(root, 'native/Observation.swift'), join(root, 'native/InputControlTests.swift'), join(root, 'native/main.swift'), '-o', join(contents, 'MacOS/Skybridge')], { stdio: 'inherit' });
+execFileSync('xcrun', ['swiftc', '-swift-version', '5', '-O', '-target', `${process.arch === 'arm64' ? 'arm64' : 'x86_64'}-apple-macos14.0`, '-module-cache-path', cache, join(root, 'native/Skybridge.swift'), join(root, 'native/InputControl.swift'), join(root, 'native/Observation.swift'), join(root, 'native/EditableField.swift'), join(root, 'native/InputControlTests.swift'), join(root, 'native/main.swift'), '-o', join(contents, 'MacOS/Skybridge')], { stdio: 'inherit' });
 execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', app], { stdio: 'inherit' });
 execFileSync(join(contents, 'MacOS/Skybridge'), ['--self-test'], { stdio: 'inherit' });
 console.log('Built locally signed helper:', app);

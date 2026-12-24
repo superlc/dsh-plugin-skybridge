@@ -1,3 +1,39 @@
+# 0.2.3 icon resource fix
+
+- User's Next screenshot shows localized text loaded but `lstat .../icon.svg` failed. 0.2.2 omitted a physical icon and only checked the upstream reader under ordinary Node resolution, which did not expose this desktop resource error. That result did not establish metadata success in the active Next Profile.
+- Added distributed `icon.svg`, manifest icon, and both exported icon paths. The metadata suite now checks real exported files and requires a matching SVG data URI from the official reader. Missing-icon diagnostics must preserve localized text; restoring the file must restore full metadata.
+- Harness 0.1.5-rc.1, 0.3.0-rc.3 and 0.3.0-rc.5 each passed all 56 tests, zero failures/skips, with peer admission passed.
+- Native 0.2.3 helper (build 6) rebuilt and ad-hoc signed; 25 control, 24 observation and 7 editable-field self-checks passed. All 16 JavaScript syntax checks and SVG XML parsing passed.
+- The final tarball passed upstream rc.3 metadata checks and the local Next 2.0.29-next reader plus real PluginPackages interception in a temporary Profile, both using Node 22.22.3. Both returned matching English/Chinese text and SVG data, passed missing-locale/missing-icon diagnostics, and recovered after resources were restored. Final tarball resources, native/UI versions and ad-hoc signature were checked.
+- The local Next app carries app-boot 0.3.0-rc.3; its compiled reader differs from the npm copy. A read-only extraction of that reader and its loader is isolated under work. An attempted run with Next's signed Node 24.22.3 could not load the isolated third-party native addon because of macOS Team ID library validation; that runtime check did not pass. No protection was disabled. The successful isolated Profile check used Node 22; the user's active Next Profile was not modified, installed or restarted, and live UI/task validation remains pending.
+
+# 0.2.2 metadata resource fix
+
+- Added physical English/Chinese locale JSON resources, npm files admission and an export pattern. Each SDK suite includes a self-reference export-resolution and metadata-value regression.
+- Harness 0.1.5-rc.1, 0.3.0-rc.3 and 0.3.0-rc.5: each passed all 55 tests, zero failures and zero skips; declared peer admission passed.
+- Native helper rebuilt as 0.2.2 (bundle build 5), ad-hoc signed, and passed 25 control, 24 observation and 7 editable-field checks. All 16 JavaScript files passed syntax checks with Node 20.20.2.
+- Official rc.3 `readPluginMeta` with the real Node 22 internal ESM resolver returned both locale titles/descriptions from source. `scripts/verify-metadata.mjs` verifies the final tarball with the same reader, removes locale in a temporary extraction to check the ENOENT/scandir regression, then restores it and checks recovery. The reader and resolver are not mocked.
+- No active DSH Profile was changed or restarted. Package metadata validation and SDK/native tests do not establish live desktop task success or end-to-end latency. This is a local package, not an npm release.
+
+# 0.2.1 compatibility fix
+
+- User installation reported DSH 0.3.0-rc.3; 0.2.0 only declared 0.1.5-rc.1 and 0.3.0-rc.5 and was rejected before loading.
+- Official 0.3.0-rc.3 SDK packages: 54 tests passed, zero skipped. Tool schemas, public approval policy, attachment output, message identities and durable replay validation passed.
+- Added exact 0.3.0-rc.3 peers; SDK verification now checks declared peer admission before execution. Retains exact rc.5 and old baseline support.
+- Final matrix: rc.3, rc.5 and 0.1.5-rc.1 each passed peer admission and all 54 tests, zero skipped. A synthetic undeclared rc.4 was rejected before execution.
+- 0.2.1 helper compiled and ad-hoc signed; 25 control, 24 observation and 7 editable-field self-checks passed.
+- 0.2.0 execution features are preserved. No live DSH Profile was modified or restarted; full desktop task validation remains pending.
+
+# 0.2.0 validation
+
+- Harness 0.1.5-rc.1: 54 tests passed, zero skipped.
+- Harness 0.3.0-rc.5 (Next 2.0.30-next dependency baseline): 54 tests passed, zero skipped.
+- Native helper: compiled arm64/macOS 14, ad-hoc signature verified; 25 input-control, 24 observation/condition/progress and 7 editable-field policy checks passed.
+- All runtime, UI and script JavaScript syntax checks passed.
+- Task Lab HTTP fixture: immediate, 2-second delay and failure scenarios returned correct saved state and submission count. This did not exercise desktop input.
+- Read-only permission probe of this built helper: screenPermission=false, accessibilityPermission=false. No model-driven live desktop task was run; actual task success rate and end-to-end latency remain unmeasured.
+- New installed SDKs are isolated under work; active DSH Profile was not modified. 0.2.0 is a local installation package, not an npm release.
+
 # 0.1.3 session identity fix · 2026-12-23
 
 - Before the fix, the new regression failed in the real DSH validator with `session event at seq 2 lacks an identified message`.

@@ -50,6 +50,12 @@ test('accepts normalized boundary coordinates, Unicode and named hotkeys', () =>
   assert.equal(validateAction({...action,kind:'key',key:'s',modifiers:['command']}).key,'s');
 });
 test('annotation is limited to observed coordinates and short text', async () => { const {controller,exec} = fixture(); await controller.start(exec); assert.throws(()=>controller.annotate({x:3,y:.2,text:'x'},exec)); });
+test('compound fill validates its target and cannot submit or traverse fields', () => {
+  assert.equal(validateAction({ ...action, kind: 'fill', text: '项目 A' }).kind, 'fill');
+  for (const extra of [{ x: undefined }, ...[10,9,13].map(code => ({ text: 'x' + String.fromCharCode(code) })), { text: '' }]) {
+    assert.throws(() => validateAction({ ...action, kind: 'fill', text: 'A', ...extra }));
+  }
+});
 test('an interrupted action preserves owner and accepts a fresh observation and action', async () => {
   const {controller,exec,bridge} = fixture(); await controller.start(exec);
   bridge.result = () => { throw new Error('用户输入中断本次操作，连接保留'); };

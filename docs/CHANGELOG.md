@@ -1,3 +1,22 @@
+# 0.2.3
+
+- 修复 Next 插件元信息读取缺失 `icon.svg` 的错误，加入物理图标文件、npm files 清单、manifest icon 和 `./icon`、`./icon.svg` 导出。
+- 元数据验证要求读取并核对 SVG data URI；补充缺失图标报错和恢复回归，保留中英文资源与缺失 locale 回归。
+- 验证入口支持 `--profile`，在临时 Profile 中使用真实 `PluginPackages` 解析拦截服务；可配合本机 Next 的内置读取器与 Node 运行时进行检查。
+- 三组精确 SDK 兼容性保留，各通过 56 项测试，零跳过。
+
+# 0.2.2
+
+- 修复已安装插件的元信息错误：补齐 `locale/en.json`、`locale/zh.json`，同时加入 npm 分发清单与 package exports。
+- 增加中英文资源解析回归，以及使用官方 rc.3 元数据读取器和真实 Node 解析器检查 `.tgz` 的验证入口。
+- 保留 0.2.1 的三组精确 SDK peer 声明和 0.2.0 的执行功能。
+
+# 0.2.1
+
+- 修复安装器拒绝 DSH 0.3.0-rc.3：在真实 SDK 的 54 项回归通过后补齐精确 peer 声明。
+- SDK 验证脚本同时检查声明是否支持被测版本，防止测试通过但安装被拦截。
+- 保留 0.2.0 的 fill、条件等待、部分输入恢复与会话指标。
+
 # 0.1.3 · 2026-12-23
 
 - 修复面板指令 `steer` 和停止通知 `inject` 传入不完整消息的问题。现在使用 Harness `createUserMessage()` 生成唯一 id、固定 user role 和不可变消息，同时保留原 source。

@@ -23,7 +23,7 @@ test('vision tool fails closed on text-only model before capturing', {skip:!plug
  await assert.rejects(definitions.get('sky_observe').execute({includeImage:true},exec),/未声明图片/); assert.equal(saved,false); hooks.get('dispose')();
 });
 test('input rejects never approval policy and missing approval service', {skip:!plugin}, async()=>{
- for(const services of [{},{approval:{effectivePolicy:()=> 'never'}}]) {
+ for(const services of [{},{approval:{overrideOf:()=> 'never',config:{policy:'ask'}}}]) {
   const {definitions,exec,hooks}=fixture(services); await assert.rejects(definitions.get('sky_action').execute({kind:'key',frameId:'f',reason:'save',key:'s'},exec),/审批/); hooks.get('dispose')();
  }
 });
@@ -33,7 +33,7 @@ test('renderer emits a Harness attachment block rather than base64 in text', {sk
  assert.deepEqual(blocks[1],{type:'image',attachment:image}); assert.equal(JSON.parse(blocks[0].text).image,undefined); hooks.get('dispose')();
 });
 test('model cannot grant session authorization through tool parameters', {skip:!plugin}, async()=>{
- const {definitions,exec,hooks}=fixture({approval:{effectivePolicy:()=> 'ask'}});
+ const {definitions,exec,hooks}=fixture({approval:{overrideOf:()=> undefined,config:{policy:'ask'}}});
  await assert.rejects(definitions.get('sky_action').execute({kind:'key',frameId:'f',reason:'save',key:'s',authorization:'session'},exec));
  hooks.get('dispose')();
 });
@@ -48,7 +48,7 @@ test('actual SDK executes the default vision/action chain and renders the return
   }
   return {};
  });
- const {definitions,exec,hooks}=fixture({approval:{effectivePolicy:()=> 'ask'},llm:{resolveModelInfo:async()=>({inputModalities:['text','image']})},attachments:{saveImage:async()=>({attachmentId:'image',mediaType:'image/jpeg'})}});
+ const {definitions,exec,hooks}=fixture({approval:{overrideOf:()=> undefined,config:{policy:'ask'}},llm:{resolveModelInfo:async()=>({inputModalities:['text','image']})},attachments:{saveImage:async()=>({attachmentId:'image',mediaType:'image/jpeg'})}});
  try {
   await definitions.get('sky_start').execute({},exec);
   const seen=await definitions.get('sky_observe').execute({},exec);
@@ -67,4 +67,24 @@ test('actual SDK rejects invalid observation modes and action options', {skip:!p
   await assert.rejects(definitions.get('sky_observe').execute({observationMode:'unsafe'},exec));
   await assert.rejects(definitions.get('sky_action').execute({kind:'key',key:'s',frameId:'f',reason:'save',observeAfter:'yes'},exec));
  } finally { hooks.get('dispose')(); }
+});
+test('public approval policy override rejects input even when deployment default is ask', {skip:!plugin}, async()=>{
+ const {definitions,exec,hooks}=fixture({approval:{overrideOf:()=> 'never',config:{policy:'ask'}}});
+ try { await assert.rejects(definitions.get('sky_action').execute({kind:'fill',frameId:'f',reason:'Fill field',x:.2,y:.3,text:'A'},exec), /审批/); }
+ finally { hooks.get('dispose')(); }
+});
+test('SDK executes a compound fill with local text wait in one model-visible action', {skip:!plugin}, async t=>{
+ const { NativeBridge } = await import('../src/bridge.js'); const calls=[];
+ t.mock.method(NativeBridge.prototype,'request',async(method,params)=>{
+  calls.push({method,params});
+  if (method==='action') return {executed:true,inputSent:true,fieldVerification:{status:'matched',scope:'editable_field_value'},observation:{frameId:'filled',text:[{text:'项目 A'}],condition:{status:'matched',scope:'visible_screen_text'}}};
+  return {};
+ });
+ const {definitions,exec,hooks}=fixture({approval:{overrideOf:()=>undefined,config:{policy:'ask'}}});
+ try {
+  await definitions.get('sky_start').execute({},exec);
+  const value=await definitions.get('sky_action').execute({kind:'fill',frameId:'before',reason:'Fill project name',x:.3,y:.4,text:'项目 A',observationMode:'ocr',expectText:'项目 A'},exec);
+  assert.equal(value.fieldVerification.status,'matched'); assert.equal(value.observation.condition.status,'matched');
+  assert.deepEqual(calls.map(x=>x.method),['open','action']);
+ } finally {hooks.get('dispose')();}
 });

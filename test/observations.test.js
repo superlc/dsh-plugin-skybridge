@@ -128,3 +128,53 @@ test('settle wait is bounded before any input is sent', async () => {
   }
   assert.equal(f.calls.length, 0);
 });
+test('wait conditions are passed to one native action and never replay input on timeout', async () => {
+  const f = await fixture({ respond: method => method === 'action' ? { executed: true, inputSent: true, observation: { frameId: 'final', text: [], condition: { status: 'timeout', scope: 'visible_screen_text' } } } : null });
+  const value = await f.observations.action({ ...action, observationMode: 'ocr', expectText: '保存成功', waitTimeoutMs: 2000 }, f.exec);
+  assert.equal(value.observation.condition.status, 'timeout'); assert.equal(value.executed, true);
+  assert.deepEqual(f.calls.map(x => x.method), ['action']);
+  assert.equal(f.calls[0].params.expectText, '保存成功'); assert.equal(f.calls[0].params.waitTimeoutMs, 2000);
+});
+test('visual text verification uses hybrid and saves only the returned final image', async () => {
+  const f = await fixture();
+  const result = await f.observations.observe({ expectText: 'Ready', waitTimeoutMs: 5000 }, f.exec);
+  assert.equal(result.observationMode, 'hybrid'); assert.equal(f.saved.length, 1);
+  assert.equal(f.calls.at(-1).params.expectText, 'Ready');
+});
+test('invalid local wait options reject before capture or input', async () => {
+  const f = await fixture();
+  for (const options of [{ waitTimeoutMs: 1 }, { expectText: '' }, { expectText: 'x', waitTimeoutMs: 5001 }, { expectText: 'x', waitTimeoutMs: -1 }]) {
+    await assert.rejects(f.observations.observe(options, f.exec));
+    await assert.rejects(f.observations.action({ ...action, ...options }, f.exec));
+  }
+  await assert.rejects(f.observations.action({ ...action, expectText: 'x', observeAfter: false }, f.exec));
+  assert.equal(f.calls.length, 0);
+});
+test('partial fill preserves evidence and connection without replay or attachment capture', async () => {
+  const f = await fixture({ respond: method => method === 'action' ? { executed: false, inputSent: true, partial: true, charactersSent: 2, actionError: '用户中断', nextStep: 'wait_for_user' } : null });
+  const result = await f.observations.action({ ...action, kind: 'fill', text: 'hello' }, f.exec);
+  assert.equal(result.executed, false); assert.equal(result.partial, true);
+  assert.equal(result.nextStep, 'wait_for_user'); assert.equal(result.charactersSent, 2);
+  assert.equal(f.controller.owner, f.exec.agent);
+  assert.equal(f.saved.length, 0); assert.equal(f.calls.filter(x => x.method === 'action').length, 1);
+});
+test('metadata cache reuses the exact route but invalidates on route and session change', async () => {
+  let resolves = 0; const f = await fixture({ resolve: async () => { resolves++; return { inputModalities: ['text', 'image'] }; } });
+  await f.observations.observe({}, f.exec); await f.observations.action(action, f.exec);
+  assert.equal(resolves, 1);
+  f.exec.agent.session.requestHeader = () => ({ config: { provider: 'other', model: 'flash' } });
+  await f.observations.observe({}, f.exec); assert.equal(resolves, 2);
+  await f.controller.stop(f.exec); await f.controller.start(f.exec);
+  await f.observations.observe({}, f.exec); assert.equal(resolves, 3);
+  assert.equal(f.calls.filter(x => x.method === 'status').length, 4);
+});
+test('session metrics include rejected native actions and reset after stop/reconnect', async () => {
+  let reject = true;
+  const f = await fixture({ respond: method => { if (method === 'action' && reject) throw new Error('readonly'); return null; } });
+  await assert.rejects(f.observations.action({ ...action, kind: 'fill', text: 'A', observationMode: 'ocr' }, f.exec), /readonly/);
+  assert.equal(f.observations.metrics().actionCalls, 1); assert.equal(f.observations.metrics().actionFailures, 1);
+  reject = false; await f.observations.action({ ...action, observationMode: 'ocr' }, f.exec);
+  assert.equal(f.observations.metrics().actionCalls, 2);
+  await f.controller.stop(f.exec); await f.controller.start(f.exec);
+  assert.equal(f.observations.metrics().actionCalls, 0);
+});

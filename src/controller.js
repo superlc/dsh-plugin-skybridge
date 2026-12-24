@@ -1,16 +1,17 @@
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 
-const TYPES = new Set(['click', 'double_click', 'right_click', 'scroll', 'type', 'key']);
+const TYPES = new Set(['click', 'double_click', 'right_click', 'scroll', 'type', 'fill', 'key']);
 const KEYS = new Set(['Return', 'Tab', 'Escape', 'Space', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'a', 'c', 'v', 'x', 'z', 's', 'f', 'l']);
 
 export function validateAction(action) {
   if (!TYPES.has(action.kind)) throw new Error('不支持的操作');
   if (typeof action.frameId !== 'string' || !action.frameId) throw new Error('需要来自最新观察结果的 frameId');
   if (typeof action.reason !== 'string' || !action.reason.trim() || action.reason.length > 500) throw new Error('需要简短说明操作目的');
-  if (['click', 'double_click', 'right_click', 'scroll'].includes(action.kind)) {
+  if (['click', 'double_click', 'right_click', 'scroll', 'fill'].includes(action.kind)) {
     if (![action.x, action.y].every(x => Number.isFinite(x) && x >= 0 && x <= 1)) throw new Error('坐标必须是 0 到 1 的归一化坐标');
   }
-  if (action.kind === 'type' && (typeof action.text !== 'string' || action.text.length === 0 || action.text.length > 2000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(action.text))) throw new Error('输入文本需为 1–2000 字符，且不能包含控制字符');
+  if (['type', 'fill'].includes(action.kind) && (typeof action.text !== 'string' || action.text.length === 0 || action.text.length > 2000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(action.text))) throw new Error('输入文本需为 1–2000 字符，且不能包含控制字符');
+  if (action.kind === 'fill' && /[\r\n\t]/.test(action.text)) throw new Error('fill 只填写一个输入框，不能包含换行或 Tab');
   if (action.kind === 'key') {
     if (!KEYS.has(action.key)) throw new Error('按键不在允许列表中');
     if (action.modifiers !== undefined && (!Array.isArray(action.modifiers) || action.modifiers.length > 3 || action.modifiers.some(x => !['command', 'shift', 'option', 'control'].includes(x)))) throw new Error('无效的修饰键');
@@ -19,7 +20,14 @@ export function validateAction(action) {
   if (action.observeAfter !== undefined && typeof action.observeAfter !== 'boolean') throw new Error('observeAfter 必须是布尔值');
   if (action.observationMode !== undefined && !['vision', 'ocr', 'hybrid'].includes(action.observationMode)) throw new Error('无效的原生观察模式');
   if (action.settleMs !== undefined && (!Number.isInteger(action.settleMs) || action.settleMs < 0 || action.settleMs > 2000)) throw new Error('settleMs 必须是 0–2000 的整数');
+  validateWait(action);
+  if (action.expectText !== undefined && action.observeAfter === false) throw new Error('条件验证需要 observeAfter=true');
   return { ...action };
+}
+
+export function validateWait(args) {
+  if (args.expectText !== undefined && (typeof args.expectText !== 'string' || !args.expectText.trim() || args.expectText.length > 200)) throw new Error('expectText 需要 1–200 字符的预期屏幕文字');
+  if (args.waitTimeoutMs !== undefined && (args.expectText === undefined || !Number.isInteger(args.waitTimeoutMs) || args.waitTimeoutMs < 0 || args.waitTimeoutMs > 5000)) throw new Error('waitTimeoutMs 需要 expectText，且必须是 0–5000 的整数');
 }
 
 /** Owns exactly one Harness agent at a time; native UI owns capture/input consent. */

@@ -15,7 +15,8 @@ Skybridge.app (Swift / macOS 14+)
    ├── WKWebView: local-only control/confirmation surface
    ├── ScreenCaptureKit: selected display, helper windows excluded
    ├── Vision: optional local OCR + normalized boxes; skipped in vision mode
-   ├── CGEvent: one locally authorized input + paired key/button events
+   ├── CGEvent: locally authorized input, or one-field compound fill
+   ├── Accessibility: fill target/focus checks and exact value verification
    ├── NSWindow: non-interactive guide overlay
    └── Speech / AVAudioEngine: on-device transcript draft
 ```
@@ -41,8 +42,10 @@ Frames bind UUID + wall-clock age + display layout + original foreground app. In
 - Images render as `{ type: 'image', attachment }`, never guessed `image_url` objects.
 - `ctx.get('llm').resolveModelInfo(provider, model, signal).inputModalities` gates vision.
 - `ctx.get('attachments').saveImage({data,mediaType,name})` owns image persistence.
-- `exec.agent.steer({ content, source: {kind:'user'} })` submits an explicitly sent panel instruction.
-- `ctx.get('approval').effectivePolicy(session)` must be `ask` before input. In this SDK, `never` explicitly rejects requests; it is not a full-access policy. The plugin does not install a global auto-approval handler.
+- `exec.agent.steer(createUserMessage({ content, source: {kind:'user'} }))` submits an identified panel instruction; inject uses the same constructor.
+- The public `approval.overrideOf(session)`, falling back to `approval.config.policy`, must resolve to `ask` before input. Missing/incompatible services fail closed. `never` rejects input; the plugin does not install a global auto-approval handler.
+
+Harness 0.1.5-rc.1, 0.3.0-rc.3 and 0.3.0-rc.5 are checked through isolated SDK installs. New implicit parameter roots are open, so the plugin explicitly rejects undeclared arguments. New Session separates interfaces from its store: regression tests use the real store log validator; old tests restore Session directly.
 
 ## Extensions for a later release
 
@@ -52,7 +55,15 @@ Cross-platform support needs native Windows/Linux capture, permissions, keyboard
 
 ## Known limits
 
-No secure-field detection, drag-and-drop, AX element tree, app allowlist, speech synthesis or semantic risk classifier. The user chooses per-action confirmation or a native-owned session grant; continuous mode does not classify action consequences. Each guide overlay assumes the selected display's current geometry. Multimonitor/DPI conversion, accessibility events, audio devices and non-Chinese input methods need permissioned hardware verification.
+No drag-and-drop, exported AX element tree, general app allowlist, speech synthesis or semantic risk classifier. Only fill checks non-secure writable text controls; ordinary type/click do not provide general secure-field detection. The user chooses per-action confirmation or a native-owned session grant; continuous mode does not classify action consequences. Each guide overlay assumes the selected display's current geometry. Multimonitor/DPI conversion, accessibility events, audio devices and non-Chinese input methods need permissioned hardware verification.
+
+## 0.2.0 task execution
+
+Fill preflights the AX text control at the observed coordinate, checks its writable value and excludes secure controls. It clicks, verifies focus identity, selects all, types with focus/cancellation checks, then polls the exact field value for up to 600 ms. It never submits. InputProgress records posted events and completed characters so interruptions cannot become an ordinary retryable pre-input error.
+
+TextCondition only matches high-confidence visible OCR text, using case/width/whitespace normalization. observeUntil polls with a 0–5000 ms scheduling budget and an eight-capture ceiling; an in-flight OS capture can exceed that budget. Only the final frame is returned to Harness. Follow-up captures must remain in the original application. Condition matches and field matches are scoped evidence, not whole-task completion.
+
+Model image metadata caches for 15 seconds, isolated by service/route/session epoch. Image consent is re-read; screenshots are not cached. sessionMetrics counts native-call attempts and outcomes, including rejections, and resets with the ownership epoch. It contains no task text and is not a model-request counter.
 
 ## Observation and performance contract (0.1.2)
 

@@ -6,7 +6,24 @@ Skybridge is a community desktop-control preview for DeepSeek Harness: screen ob
 
 源代码：[superlc/dsh-plugin-skybridge](https://github.com/superlc/dsh-plugin-skybridge)。问题反馈：[GitHub Issues](https://github.com/superlc/dsh-plugin-skybridge/issues)。
 
-**适配基线：本机 DSH Desktop 2.0.9 / Harness 0.1.5-rc.1。** 这是根据实际安装包接口开发的预览版本，未验证 Harness 0.2/0.3、新版官方桌面端或 Tauri 版。它不是 OpenAI 或 DeepSeek 官方产品。
+**0.2.3 已通过 Harness 0.1.5-rc.1、0.3.0-rc.3 与 0.3.0-rc.5 的真实 SDK 契约与日志校验。** rc.3 对应用户当前安装版本，rc.5 对应 Next 主仓库 2.0.30-next 的依赖基线；完整 Next 安装、真实模型桌面任务仍需实际验收。仅声明这三个已验证版本，不推断所有 0.2/0.3 或 Tauri 版兼容。它不是 OpenAI 或 DeepSeek 官方产品。
+
+0.2.1 修复 0.2.0 漏声明 Harness 0.3.0-rc.3、导致安装器拒绝的问题。验证入口先检查安装包的 peer 声明，再运行 SDK 测试，不使用通配版本范围。
+
+0.2.2 修复插件列表的元信息错误：安装包现在包含中英文 `locale` 资源，并通过 exports 导出，供 Harness 元数据读取器解析。该修复不改写会话。
+
+0.2.3 补齐 Next 插件元信息图标：分发 `icon.svg`，同时声明 manifest icon 和两个资源导出路径；验证实际图标数据及缺失图标时的报错与恢复。
+
+## 0.2.0：减少往返与验证结果
+
+- `sky_action(kind=fill)` 将定位已观察的输入框、点击聚焦、全选、输入与完整值验证合为一次调用。要求目标有可访问的非密码、可写文本控件；每次输入都检查焦点。不支持的控件直接拒绝，不自动退回盲目键盘输入；不能含换行或 Tab，不提交表单。
+- `expectText` / `waitTimeoutMs` 让 observe 或 action 在本地等待已知屏幕文字，返回最终一帧；默认预算 1500 ms，最大 5000 ms、最多 8 次采集，正在执行的系统截图/OCR 可能超过该预算。需要文字验证时 vision 自动使用 hybrid。文字出现只证明屏幕上有该文字，不能证明付款、保存或整个任务成功。
+- 输入未完整执行时返回 `executed=false`、`inputSent=true`、`partial=true` 和 `charactersSent`。不要重放；`nextStep=wait_for_user` 表示用户接管，`observe` 表示先检查实际状态。后续附件失败仍保留已执行结果。
+- 当前模型能力缓存 15 秒，按服务、模型路由和会话代次隔离；本地图片授权每次重新检查。不会缓存或复用旧画面。
+- `sky_status.sessionMetrics` 记录观察/操作次数、fill 验证、部分输入和条件超时，仅在本地当前会话中保存。这些不是模型请求次数或整任务成功率。
+- 新版参数 schema 允许额外字段，插件显式拒绝未知参数；新版审批使用公开的 `overrideOf` 与配置接口。
+
+先观察一次，填字段优先用 fill；下一步直接使用动作返回的 observation.frameId。只有结果缺失、画面过期、条件超时需要进一步检查时才再观察。不把局部的验证通过当成整任务完成。
 
 ## 已实现的能力
 
@@ -26,9 +43,15 @@ Skybridge is a community desktop-control preview for DeepSeek Harness: screen ob
 
 0.1.3 修复面板指令和停止通知缺少消息身份、导致会话恢复失败的问题。升级不会自动修复旧日志；请先备份并针对损坏记录补齐身份，保留正文、序号和时间。
 
-当前预览可通过本地 `.tgz` 安装。0.1.3 发布到 npm 后，可在 DSH 专用终端使用 `dsh plugin add dsh-plugin-skybridge@0.1.3`。社区目录收录与 npm 发布是两个独立步骤；目录条目不代表运行兼容性审核。
+0.2.3 支持通过 npm 包名或本地 `.tgz` 安装。旧版 0.1.3 不包含本轮优化，升级时使用完整版本号。社区目录收录与 npm 发布是两个独立步骤。
 
-1. 在 DSH Desktop 的「设置」中点击「打开 DSH 终端」。2.0.9 的社区市场没有本地包导入按钮，请在这个专用终端运行 `dsh plugin add "安装包的绝对路径/dsh-plugin-skybridge-0.1.3.tgz"`。该终端会自动指向当前桌面 Profile，无需另装 dsh 或指定一个新 Profile。也支持把参数换为完整插件文件夹的绝对路径。
+在 DSH 专用终端安装发布版本：
+
+```sh
+dsh plugin add dsh-plugin-skybridge@0.2.3
+```
+
+1. 在 DSH Desktop 的「设置」中点击「打开 DSH 终端」。2.0.9 的社区市场没有本地包导入按钮，请在这个专用终端运行 `dsh plugin add "安装包的绝对路径/dsh-plugin-skybridge-0.2.3.tgz"`。该终端会自动指向当前桌面 Profile，无需另装 dsh 或指定一个新 Profile。也支持把参数换为完整插件文件夹的绝对路径。
 2. 命令成功后，从 DSH 设置中的「重启」菜单重启桌面端。插件会随当前 Profile 加载。包内包含 `package.json`、`cordis.patch.yml`、Host 入口和已编译的 `native/Skybridge.app`。
 3. 在一个普通 Harness 会话中输入：
 
@@ -38,15 +61,17 @@ Skybridge is a community desktop-control preview for DeepSeek Harness: screen ob
 5. 切换到目标应用，在面板输入具体任务并发送。模型用 `sky_observe` 观察，用 `sky_annotate` 引导，或用 `sky_action` 根据当前授权执行一个动作。观察时不要切换应用。
 6. 要结束时点固定在面板底部的「停止」。再次使用需在 Harness 重新调用 `sky_start`，然后由用户手动开启。
 
-0.1.3 升级：先在旧版面板停止协作，在上述 DSH 专用终端再次执行 `dsh plugin add`，参数使用新版 .tgz 的绝对路径，然后从设置重启 DSH。这个命令会按同一个包名更新，无需先卸载。新面板右上角应显示 **0.1.3 / PREVIEW**。
+0.2.3 升级：先在旧版面板停止协作，在上述 DSH 专用终端执行 `dsh plugin add dsh-plugin-skybridge@0.2.3`，或将参数换为新版 .tgz 的绝对路径，然后从设置重启 DSH。这个命令会按同一个包名更新，无需先卸载。新面板右上角应显示 **0.2.3 / PREVIEW**。
 
-本次修复没有自动修改已安装的 DSH Profile 或重启正在运行的 DSH。0.1.2 已完成本地编译、真实 SDK 接口与原生状态回归；**新版在真实桌面上执行任务的端到端验证仍待完成**。
+在 Next 里做对比测试时，同一任务只启用一个桌面操作提供方，避免 Next 与 Skybridge 同时操作同一桌面。Skybridge 尚未接入 Next 的驱动。
+
+本次优化没有自动修改已安装的 DSH Profile 或重启 DSH。三组 SDK 各 56 项测试通过，原生自检通过；当前构建的录屏与辅助功能权限均未开启，**真实模型驱动的桌面任务尚未完成验收**。本地任务页及验收标准见 [docs/TASK-BENCHMARK.md](docs/TASK-BENCHMARK.md)。
 
 ### 安装与兼容说明
 
 - 分发包内的二进制为 **arm64**，采用本地 ad-hoc 签名，未做 Apple 公证，也没有 Developer ID 签名。适合本机开发预览；组织范围分发前应按组织流程签名、公证并测试。不要通过关闭 Gatekeeper 或关闭其他系统保护解决安装问题。
 - Host 通过私有 stdin/stdout 启动独立辅助应用；无需让 Electron 的 utilityProcess 直接调用 BrowserWindow。
-- `@deepseek-ai/dsh-tools` 是由宿主提供的可选 peer，声明匹配 `0.1.5-rc.1`。如果插件管理器报告 SDK 不匹配，请使用对应版本适配，不能仅放宽版本范围后宣称兼容。
+- `@deepseek-ai/dsh-tools` / `dsh-llm` 由宿主提供，peer 精确声明 `0.1.5-rc.1 || 0.3.0-rc.3 || 0.3.0-rc.5`；三组均跑真实 SDK 测试。其他 SDK 版本尚未验证。
 - 如果本地文件夹安装显示模块找不到，请安装 `.tgz`，让宿主的包管理流程解析依赖和 bundle。不要手动复制单个 JS 文件。
 - Windows / Linux 暂未实现。Intel Mac 可以基于源码编译原生部分，但未在 Intel 设备验证。
 
@@ -75,9 +100,9 @@ Skybridge is a community desktop-control preview for DeepSeek Harness: screen ob
 |---|---|
 | `sky_start` | 绑定当前会话并打开本地面板，不等于开始采集 |
 | `sky_status` | 查看当前绑定的会话状态与权限 |
-| `sky_observe` | 自动选择视觉或 OCR，返回画面、frameId 与耗时 |
+| `sky_observe` | 自动选择视觉或 OCR，可本地等待预期文字，返回最终画面 |
 | `sky_annotate` | 在当前画面标注位置和下一步说明 |
-| `sky_action` | 按本地授权执行单个操作，默认附带新观察 |
+| `sky_action` | 按本地授权操作；fill 一步填入并验证，默认附带新观察 |
 | `sky_stop` | 中断当前绑定的桌面会话 |
 
 协助模式还检查 Harness `approval.effectivePolicy()`，缺少审批服务或策略为 `never` 时拒绝输入。在该版本 Harness 中，`never` 的含义是拒绝审批，不是自动同意，不应改为此值来免确认。逐次确认或本次会话授权由原生面板负责。插件不会安装一个全局审批应答器，也不会自动批准 Harness 的其他工具。
@@ -107,8 +132,9 @@ npm run pack:plugin
 - 运行时 JS 无自带第三方依赖；原生部分依赖系统 AppKit、WebKit、ScreenCaptureKit、Vision、Speech 和 AVFoundation。
 - 构建需要 macOS、Xcode Command Line Tools 和 Node.js；预编译包不需要用户重新编译。
 - `npm run preview` 在 `http://127.0.0.1:4178` 提供真实面板的**交互预览**，不读取屏幕、不接入 Harness、不执行桌面操作。
-- 35 项纯 Node 测试覆盖协议、取消后继续使用连接、会话隔离、参数校验、视觉路由与操作后返回观察。8 项 SDK 契约测试在安装了对应 SDK 时运行，否则标记为 skipped；本次使用本机安装包中的真实 SDK 跑过全部 43 项。
-- `native/Skybridge.app/Contents/MacOS/Skybridge --self-test` 验证基础坐标、25 项原生控制状态检查和 14 项观察状态检查，包括确认后鼠标移动、连续动作免确认、取消关联、授权撤销和迟到确认；不请求录屏、语音或辅助功能权限，也不注入键鼠事件。
+- 0.2.3 在三组真实 SDK 上各通过 55 项测试，无跳过；覆盖消息身份、完整日志校验、fill 参数、部分输入、等待条件、图片附件与路由缓存。运行 `node scripts/verify-sdk.mjs <已安装 SDK 的目录>` 可复验；该入口遇到跳过会失败。
+- `node --expose-internals scripts/verify-metadata.mjs <安装包.tgz> <官方 SDK 安装目录> [--profile]` 用 Node 22+ 的真实解析器及 `dsh-app-boot` 元数据读取器验证打包资源与 SVG 图标，检查资源缺失报错和恢复。`--profile` 使用临时 Profile 的真实 PluginPackages 解析服务；可选用从本机 Next 只读提取的读取器。0.2.3 已在 Node 22.22.3 上通过这两种读取器验证；这不等于当前 Next 进程或 UI 已验收。
+- `native/Skybridge.app/Contents/MacOS/Skybridge --self-test` 验证基础坐标、25 项原生控制状态检查、24 项观察状态检查和 7 项可编辑字段检查，包括确认后鼠标移动、连续动作免确认、取消关联、授权撤销和迟到确认；不请求录屏、语音或辅助功能权限，也不注入键鼠事件。
 
 详细验证记录见 [docs/VALIDATION.md](docs/VALIDATION.md)，结构与扩展点见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 

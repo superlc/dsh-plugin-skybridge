@@ -13,7 +13,7 @@ function renderAuthorization() {
   $('authorization-status').hidden = !state.active;
   $('authorization-status').textContent = state.mode !== 'assist' ? '引导模式 · 仅观察与标注' : state.authorization === 'session' ? '连续控制已授权 · 本次会话有效，最长 10 分钟' : '逐次确认 · 每个操作由你确认';
 }
-const kindLabels = { click: '单击', double_click: '双击', right_click: '右键单击', type: '输入文字', key: '按键', scroll: '滚动' };
+const kindLabels = { click: '单击', double_click: '双击', right_click: '右键单击', type: '输入文字', fill: '填写输入框（点击、替换全文、验证）', key: '按键', scroll: '滚动' };
 function renderState(next) {
   state = next;
   document.body.classList.toggle('active', state.active);
