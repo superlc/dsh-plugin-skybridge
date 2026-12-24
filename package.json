@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-skybridge",
-  "version": "0.2.3",
-  "description": "Skybridge · DeepSeek Harness macOS 桌面协作：屏幕观察、语音指令、引导标注与会话授权控制",
+  "version": "0.2.4",
+  "description": "Skybridge · DSH 内嵌桌面协作：屏幕预览、填入验证、本地条件等待与会话授权控制",
   "type": "module",
   "main": "src/index.js",
   "icon": "./icon.svg",
@@ -10,7 +10,8 @@
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
-    "./icon.svg": "./icon.svg"
+    "./icon.svg": "./icon.svg",
+    "./client": "./client.js"
   },
   "files": [
     "src",
@@ -23,11 +24,22 @@
     "docs",
     "cordis.patch.yml",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "client.js"
   ],
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-gateway",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-locale"
+      ]
     }
   },
   "keywords": [
@@ -59,8 +71,9 @@
     "arm64"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": "0.1.5-rc.1 || 0.3.0-rc.3 || 0.3.0-rc.5",
-    "@deepseek-ai/dsh-llm": "0.1.5-rc.1 || 0.3.0-rc.3 || 0.3.0-rc.5"
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.3 || 0.3.0-rc.5",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.3 || 0.3.0-rc.5",
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.3 || 0.3.0-rc.5"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-tools": {
@@ -68,17 +81,23 @@
     },
     "@deepseek-ai/dsh-llm": {
       "optional": true
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "optional": true
     }
   },
   "scripts": {
     "build": "node scripts/build-native.mjs",
     "test": "node --test test/*.test.js",
-    "check": "node --check src/index.js && node --check src/bridge.js && node --check src/controller.js && node --check src/observations.js && node --check ui/app.js",
+    "check": "node --check src/index.js && node --check src/bridge.js && node --check src/controller.js && node --check src/observations.js && node --check src/panel.js && node --check client.js && node --check ui/app.js",
     "preview": "node scripts/preview.mjs",
     "pack:plugin": "npm pack --ignore-scripts",
     "verify:sdk": "node scripts/verify-sdk.mjs"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-session": "0.1.5-rc.1"
+    "@deepseek-ai/dsh-session": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-session-store": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-session-data": "0.3.0-rc.3",
+    "@deepseek-ai/cordis": "~4.2.1"
   }
 }

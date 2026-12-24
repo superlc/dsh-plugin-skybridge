@@ -21,6 +21,7 @@ try {
   for (const directory of ['src', 'test', 'locale']) await cp(join(root, directory), join(temp, directory), { recursive: true });
   await cp(join(root, 'package.json'), join(temp, 'package.json'));
   await cp(join(root, 'icon.svg'), join(temp, 'icon.svg'));
+  await cp(join(root, 'client.js'), join(temp, 'client.js'));
   await symlink(join(resolve(sdk), 'node_modules'), join(temp, 'node_modules'), 'dir');
   const result = spawnSync(process.execPath, ['--test', 'test'], { cwd: temp, encoding: 'utf8' });
   const lines = result.stdout.split(String.fromCharCode(10));

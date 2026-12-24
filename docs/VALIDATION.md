@@ -1,3 +1,11 @@
+# 0.2.4 embedded integration
+
+- Source merges the previously published embedded commit fcb277a with the optimization commit b41bba5. The older popup implementation is no longer the default sky_start path: all controller opens set embedded=true, the client entry and sidebar service are exported, and native UI events travel over the authenticated Harness UI service.
+- Harness 0.3.0-rc.3 and 0.3.0-rc.5 each passed 65 tests with zero failures or skips. Tests cover the embedded flag, authenticated owner/session isolation, public sidebar approval policy, optimized fill/text waits, message persistence and locale/icon exports. Old 0.1.5 peers are removed because this embedded host requires 0.3 services.
+- The previous embedded UI validation belongs to 0.2.0-dsh03.1. It does not establish live UI/task success for the merged package. Current native/package check results are recorded below; the active DSH collaboration is not interrupted or upgraded automatically.
+- Native 0.2.4/build 7 compiled and was ad-hoc signed; 25 control, 24 observation and 7 field self-checks passed. All 20 JavaScript files passed syntax checks. The direct real-helper presentation probe could not run: macOS aborted in _RegisterApplication/NSApplication initialization in this execution environment, before the helper could respond. Hidden-window behavior is covered by the embedded controller path and native presentation guards; a live post-install UI check remains required.
+- Final tarball passed the local Next reader with real PluginPackages interception under Node 22: English/Chinese names and descriptions, exact SVG data and both missing-resource recovery checks passed. All packaged files matched release source; embedded client export/activation, 0.2.4/build 7 manifests and the extracted native signature were checked. No active DSH Profile was modified.
+
 # 0.2.3 icon resource fix
 
 - User's Next screenshot shows localized text loaded but `lstat .../icon.svg` failed. 0.2.2 omitted a physical icon and only checked the upstream reader under ordinary Node resolution, which did not expose this desktop resource error. That result did not establish metadata success in the active Next Profile.
@@ -77,3 +85,13 @@ Also unverified: multi-display/Retina coordinates, scene checks on animated page
 6. Trigger an observation failure after a harmless action (for example focus change). Confirm executed=true plus observationError, no repeat input, and ability to observe again without reconnect.
 7. Retest continuous authorization, per-action approval/rejection, normal mouse movement, deliberate user interruption, double Esc, pending-call cancellation and the 10-minute expiry. Interruption must await a new user instruction; stopping revokes all grants.
 8. With image sharing off or a text-only model, auto must use OCR and create no screenshot attachment. Explicit vision without local consent must reject before executing input.
+
+# 0.2.0-dsh03.1 内嵌版验证
+
+使用当前 DSH NEXT 随包真实 SDK。45 项原回归 + 7 项面板隔离、停止清理、取消订阅、Remote 注册、用户权限与审批策略检查通过。
+原生程序重新编译并本地签名；25 项控制状态、14 项观察状态及坐标检查通过。
+前端使用宿主 sidebar.right.pane.tab 与会话顶部入口，CSS 读取宿主主题 token。
+
+安装后的可视验证另记；自动测试不代表已执行真实录屏、键鼠或手机端完整任务。
+
+实际 DSH UI 已验证：顶部入口、右侧栏、连接、屏幕/权限列表、协助模式选项、权限刷新、停止清理、明暗主题。已恢复跟随系统主题。未启动录屏或键鼠授权，未进行手机端端到端测试。

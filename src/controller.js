@@ -49,16 +49,16 @@ export class SkyController {
   agent(exec) { if (!exec.agent) throw new Error('需要在 Harness 会话中使用'); return exec.agent; }
   assertOwner(exec) {
     const agent = this.agent(exec);
-    if (this.owner !== agent) throw new Error('当前会话未连接桌面。先调用 sky_start，并在桌面面板点击开始。');
+    if (this.owner !== agent) throw new Error('当前会话未连接桌面。先调用 sky_start，并在Skybridge 侧栏点击开始。');
     exec.signal?.throwIfAborted();
   }
   async start(exec) {
     const agent = this.agent(exec);
-    if (this.owner && this.owner !== agent) throw new Error('桌面正由另一个会话使用，请先在桌面面板停止。');
+    if (this.owner && this.owner !== agent) throw new Error('桌面正由另一个会话使用，请先在Skybridge 侧栏停止。');
     if (this.busy) throw new Error('正在处理桌面请求');
-    this.owner = agent; this.busy = true; const epoch = this.epoch;
+    this.owner = agent; this.onConnect?.(agent); this.busy = true; const epoch = this.epoch;
     try {
-      const value = await this.bridge.request('open', {}, exec);
+      const value = await this.bridge.request('open', { embedded: true, presentationPid: process.ppid }, exec);
       if (epoch !== this.epoch) throw new Error('桌面连接已取消');
       return value;
     }

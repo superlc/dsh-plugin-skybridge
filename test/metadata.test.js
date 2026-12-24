@@ -16,6 +16,17 @@ test('published locale resources are exported and carry valid English and Chines
   }
 });
 
+test('distributed client entry enables the embedded DSH sidebar', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.ok(manifest.files.includes('client.js'));
+  assert.equal(manifest.exports['./client'], './client.js');
+  assert.equal(manifest.dsh.client.platform, 'web');
+  assert.equal(manifest.dsh.client.immediately, true);
+  const client = await readFile(new URL(import.meta.resolve('dsh-plugin-skybridge/client')), 'utf8');
+  assert.match(client, /sidebarRightTabs\.register/);
+  assert.match(client, /sidebarRight\.openTabIn/);
+});
+
 test('manifest and both icon resource exports resolve to the distributed SVG', async () => {
   const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   assert.ok(manifest.files.includes('icon.svg'));

@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-let plugin;
-try { plugin = await import('../src/index.js'); }
+let plugin; let Context;
+try { plugin = await import('../src/index.js'); ({ Context } = await import('@deepseek-ai/cordis')); }
 catch (error) { if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error; }
 function fixture(services = {}) {
  const definitions = new Map(); const hooks = new Map();
- plugin.apply({ tools:{register: d => definitions.set(d.name,d)}, on: (name,fn)=>hooks.set(name,fn), get: name=>services[name] });
+ const ctx = new Context();
+ ctx.reflect.provide('tools', {register: d => definitions.set(d.name,d)});
+ for (const [name,value] of Object.entries(services)) ctx.reflect.provide(name,value);
+ const disposers=[]; const originalOn=ctx.on.bind(ctx);
+ ctx.on=(name,fn)=>{ if(name==='dispose') { disposers.push(fn); hooks.set(name,()=>disposers.forEach(f=>f())); } return originalOn(name,fn); };
+ plugin.apply(ctx);
  return { definitions, hooks, exec: {agent:{session:{requestHeader:()=>({config:{provider:'test',model:'text-only'}})},options:{}},signal:new AbortController().signal} };
 }
 test('actual Harness SDK accepts all six tool schemas', {skip:!plugin}, () => {
@@ -51,6 +56,8 @@ test('actual SDK executes the default vision/action chain and renders the return
  const {definitions,exec,hooks}=fixture({approval:{overrideOf:()=> undefined,config:{policy:'ask'}},llm:{resolveModelInfo:async()=>({inputModalities:['text','image']})},attachments:{saveImage:async()=>({attachmentId:'image',mediaType:'image/jpeg'})}});
  try {
   await definitions.get('sky_start').execute({},exec);
+  assert.equal(calls[0].params.embedded,true);
+  assert.equal(calls[0].params.presentationPid,process.ppid);
   const seen=await definitions.get('sky_observe').execute({},exec);
   assert.equal(seen.observationMode,'vision');
   const value=await definitions.get('sky_action').execute({kind:'click',frameId:seen.frameId,reason:'Open menu',x:.5,y:.2},exec);
