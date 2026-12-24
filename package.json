@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-skybridge",
-  "version": "0.2.4",
-  "description": "Skybridge · DSH 内嵌桌面协作：屏幕预览、填入验证、本地条件等待与会话授权控制",
+  "version": "0.3.0-next.2",
+  "description": "Skybridge · 基于 Next 原生 CUA 的内嵌协作、辅助功能优先与本地结果验证",
   "type": "module",
   "main": "src/index.js",
   "icon": "./icon.svg",
@@ -11,21 +11,26 @@
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./icon.svg": "./icon.svg",
-    "./client": "./client.js"
+    "./client": "./client.js",
+    "./workflow": "./src/workflow.js"
   },
   "files": [
-    "src",
+    "src/index.js",
+    "src/native-sessions.js",
+    "src/panel.js",
+    "src/guidance.js",
+    "src/workflow.js",
+    "client.js",
     "locale",
     "icon.svg",
-    "native",
-    "ui",
-    "scripts",
-    "test",
-    "docs",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
-    "client.js"
+    "docs/NEXT-MIGRATION.md",
+    "scripts/check-next.mjs",
+    "test",
+    "docs/CHANGELOG.md",
+    "docs/TASK-BENCHMARK.md"
   ],
   "dsh": {
     "bundle": {
@@ -62,42 +67,29 @@
     "registry": "https://registry.npmjs.org"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.18.0"
   },
   "os": [
-    "darwin"
+    "darwin",
+    "win32"
   ],
   "cpu": [
-    "arm64"
+    "arm64",
+    "x64"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.3 || 0.3.0-rc.5",
-    "@deepseek-ai/dsh-llm": "0.3.0-rc.3 || 0.3.0-rc.5",
-    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.3 || 0.3.0-rc.5"
-  },
-  "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-tools": {
-      "optional": true
-    },
-    "@deepseek-ai/dsh-llm": {
-      "optional": true
-    },
-    "@deepseek-ai/dsh-typert-protocol": {
-      "optional": true
-    }
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.3",
+    "@deepseek-ai/dsh-cua": ">=0.3.0-rc.3",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.3.0-rc.3"
   },
   "scripts": {
-    "build": "node scripts/build-native.mjs",
-    "test": "node --test test/*.test.js",
-    "check": "node --check src/index.js && node --check src/bridge.js && node --check src/controller.js && node --check src/observations.js && node --check src/panel.js && node --check client.js && node --check ui/app.js",
-    "preview": "node scripts/preview.mjs",
-    "pack:plugin": "npm pack --ignore-scripts",
-    "verify:sdk": "node scripts/verify-sdk.mjs"
+    "test": "node --test test/next-*.test.js test/metadata.test.js",
+    "check": "node scripts/check-next.mjs",
+    "pack:plugin": "npm pack --ignore-scripts"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-session": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-session-store": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-session-data": "0.3.0-rc.3",
-    "@deepseek-ai/cordis": "~4.2.1"
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-tool-registry-native": ">=0.3.0-rc.3",
+    "@deepseek-ai/dsh-app-boot": ">=0.3.0-rc.3"
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Skybridge 内嵌桌面协作",
-    "description": "在 DSH 侧栏中配置、授权和预览桌面协作，支持 macOS 14+、填入验证与本地文字条件等待。"
+    "title": "Skybridge Next 原生电脑协作",
+    "description": "基于 Next 原生 CUA 的内嵌状态面板、辅助功能优先、本地结果验证与会话停止。"
   }
 }

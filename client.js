@@ -19,12 +19,8 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'sidebarRight', 'sidebarRightTabs', 'connection', 'locale', 'theme'],
       apply(ctx) {
         const t = ctx.locale.bind(NS);
-        const zh = {
-          title:'Skybridge', description:'在当前会话中观察、引导和协助操作桌面', open:'打开 Skybridge', connect:'连接当前会话', connecting:'连接中…', disconnected:'未连接', ready:'已连接', active:'协作中', occupied:'桌面正在另一个会话中使用，请先在那里停止。', intro:'控制面板已融入 DSH。连接后选择屏幕与协作方式。', settings:'协作设置', guide:'引导我', assist:'协助我', guideHelp:'观察屏幕并标注位置，不执行键鼠操作。', assistHelp:'在你选择的授权范围内执行键鼠操作。', display:'屏幕', choose:'选择屏幕', authorization:'键鼠授权', perAction:'逐次确认', session:'本次会话连续控制', grantHelp:'连续授权最长 10 分钟，停止后立即失效。', images:'允许模型接收截图', imagesHelp:'开启后截图会进入 Harness 会话，并发送给所选模型提供方。', start:'开始协作', startSession:'授权并开始连续控制', stop:'停止协作', screenPermission:'屏幕录制', accessibility:'辅助功能', granted:'已授权', missing:'未授权', refresh:'刷新权限', preview:'屏幕预览', empty:'等待首次观察', emptyHelp:'开始后切换到目标应用，在当前对话中说明任务。', previewAlt:'最近一次屏幕观察', approval:'等待你确认', approve:'确认并执行', reject:'拒绝', focusHelp:'确认后将切回目标应用执行。', voice:'听写', voiceStop:'停止听写', draft:'语音草稿', send:'发送到当前会话', placeholder:'听写或输入指令，确认后发送', footer:'双击 Esc 可停止', noCapture:'连接面板不会开始录屏。', error:'连接中断，请点击重试。', retry:'重试', busy:'正在处理…', version:'内嵌版 0.2.4', stopped:'已停止', close:'收起面板不会撤销授权；结束时请点击停止。'
-        };
-        const en = {
-          title:'Skybridge', description:'Observe, guide and assist in this conversation', open:'Open Skybridge', connect:'Connect this conversation', connecting:'Connecting…', disconnected:'Disconnected', ready:'Connected', active:'Active', occupied:'The desktop is in use by another conversation. Stop it there first.', intro:'Your desktop controls, inside DSH. Connect to choose a display and mode.', settings:'Session setup', guide:'Guide me', assist:'Assist me', guideHelp:'Observe and annotate without keyboard or mouse input.', assistHelp:'Act within the input authorization you choose.', display:'Display', choose:'Choose a display', authorization:'Input authorization', perAction:'Confirm each action', session:'Authorize this session', grantHelp:'Session authorization expires after 10 minutes or when stopped.', images:'Allow screenshots to reach the model', imagesHelp:'Screenshots enter the Harness conversation and are sent to your selected model provider.', start:'Start session', startSession:'Authorize and start', stop:'Stop session', screenPermission:'Screen recording', accessibility:'Accessibility', granted:'Granted', missing:'Not granted', refresh:'Refresh permissions', preview:'Screen preview', empty:'Waiting for an observation', emptyHelp:'After starting, switch to the target app and describe your task in the conversation.', previewAlt:'Most recent screen observation', approval:'Your confirmation is required', approve:'Confirm and execute', reject:'Reject', focusHelp:'Confirming returns focus to the target app.', voice:'Dictate', voiceStop:'Stop dictation', draft:'Instruction draft', send:'Send to this conversation', placeholder:'Dictate or type, then confirm to send', footer:'Double-press Esc to stop', noCapture:'Connecting does not start screen capture.', error:'Connection interrupted. Retry to reconnect.', retry:'Retry', busy:'Working…', version:'Embedded 0.2.4', stopped:'Stopped', close:'Collapsing this panel keeps authorization active. Use Stop to end it.'
-        };
+        const zh = {"title": "Skybridge", "description": "使用 Next 原生电脑操作，在当前会话中执行并验证任务", "open": "打开 Skybridge", "native": "原生电脑操作", "intro": "直接在对话中说明任务即可开始，应用授权由 Next 统一处理。此面板用于查看状态和停止操作。", "permissions": "权限与实时预览：插件 → 内置插件配置 → 自动电脑操作。", "occupied": "另一个会话正在操作桌面，请等待本轮结束。", "connect": "连接当前会话", "resume": "恢复当前会话", "disconnected": "尚未执行", "ready": "已连接", "active": "执行中", "stopped": "已停止", "stop": "停止电脑操作", "target": "当前应用与窗口", "window": "窗口", "preview": "应用实时预览由 Next 原生预览区显示，无需重复截图。", "metrics": "执行统计", "nativeCalls": "CUA 调用", "succeededCalls": "调用成功", "failedCalls": "调用失败", "programCalls": "含 CUA 的程序调用", "screenshotCalls": "截图调用", "accessibilityReads": "辅助功能读取", "metricsHelp": "调用成功仅表示该调用返回成功，不代表整个任务已完成；程序调用次数也不等于模型请求次数。", "operations": "最近操作", "empty": "等待 Next CUA 操作", "submitted": "已提交", "settled": "已结束", "feedback": "窗口边框与虚拟指针由 Next 原生电脑操作显示。", "busy": "处理中…", "retry": "重试", "version": "Next 原生版 0.3.0-next.2"};
+        const en = {"title": "Skybridge", "description": "Operate and verify tasks with native Next Computer Use", "open": "Open Skybridge", "native": "Native Computer Use", "intro": "Describe your task in chat. Next owns application consent; this panel monitors operations and stops input.", "permissions": "Permissions and previews: Plugins \u2192 Built-in configuration \u2192 Computer Use.", "occupied": "Another conversation is operating the desktop. Wait for its turn to end.", "connect": "Connect this conversation", "resume": "Resume this conversation", "disconnected": "No operations yet", "ready": "Connected", "active": "Running", "stopped": "Stopped", "stop": "Stop Computer Use", "target": "Current app and window", "window": "Window", "preview": "Next shows native app previews without duplicate screenshot requests.", "metrics": "Operation counts", "nativeCalls": "CUA calls", "succeededCalls": "Successful calls", "failedCalls": "Failed calls", "programCalls": "Programs using CUA", "screenshotCalls": "Screenshot calls", "accessibilityReads": "Accessibility reads", "metricsHelp": "Call success does not prove task completion. Program counts are not model-request counts.", "operations": "Recent operations", "empty": "Waiting for Next CUA", "submitted": "Submitted", "settled": "Settled", "feedback": "Next native Computer Use draws window borders and the virtual pointer.", "busy": "Working\u2026", "retry": "Retry", "version": "Native Next 0.3.0-next.2"};
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'skybridge.locale');
         const stores = new Map();
         const lifetime = new AbortController();
@@ -74,54 +70,29 @@ window.__ModuleLoader__.load({
         }
         function Panel({ sessionId, useTabInfo }) {
           const [data, store] = usePanel(sessionId); const info = useTabInfo();
-          const state = data.state || {};
-          const [mode, setMode] = React.useState('guide');
-          const [authorization, setAuthorization] = React.useState('per-action');
-          const [display, setDisplay] = React.useState('');
-          const [shareImages, setShareImages] = React.useState(false);
-          const [draft, setDraft] = React.useState('');
-          const [busy, setBusy] = React.useState(false);
-          const [error, setError] = React.useState('');
-          React.useEffect(() => { if (data.draft !== undefined) setDraft(data.draft); }, [data.draft]);
-          React.useEffect(() => { if (state.active) { setMode(state.mode); setAuthorization(state.authorization); setShareImages(state.shareImages); } }, [state.active, state.mode, state.authorization, state.shareImages]);
-          const selected = display || String(state.displayId || state.displays?.[0]?.id || '');
-          const act = async (method, body) => { setBusy(true); setError(''); try { await store.action(method,body); return true; } catch(e) { setError(e.message); return false; } finally { setBusy(false); } };
-          const command = (name, body = {}) => act('command', {command:name,...body});
-          const button = (label,onClick,props={}) => h(Button,{onClick,disabled:busy,...props},label);
+          const state = data.state || {}; const metrics = state.metrics || {};
+          const [busy,setBusy] = React.useState(false); const [error,setError] = React.useState('');
+          const act = async (method,body) => { setBusy(true); setError(''); try { await store.action(method,body); } catch(e) { setError(e.message); } finally { setBusy(false); } };
           const help = text => h('div',{className:'sky-muted'},text);
-          const frame = data.frame;
-          const approval = data.approval;
-          return h('section', { className:'sky-panel','aria-label':'Skybridge', hidden:!info.tab.visible },
-            h('style',null,css), busy && h('progress',{className:'sky-progress','aria-label':t('busy')}),
+          return h('section',{className:'sky-panel','aria-label':'Skybridge',hidden:!info.tab.visible},
+            h('style',null,css),busy&&h('progress',{className:'sky-progress','aria-label':t('busy')}),
             h('div',{className:'sky-body'},
-              h('div',{className:'sky-title'},h('h2',null,'Skybridge'),h('div',{className:'sky-status'},h('span',{className:'sky-dot','data-active':!!state.active}),t(state.active?'active':state.connected?'ready':'disconnected'))),
+              h('div',{className:'sky-title'},h('h2',null,'Skybridge'),h('div',{className:'sky-status'},h('span',{className:'sky-dot','data-active':!!state.active}),t(state.stopped?'stopped':state.active?'active':state.connected?'ready':'disconnected'))),
               help(t('description')),
-              !state.connected ? h('div',{className:'sky-section sky-stack'},help(t(data.occupied?'occupied':'intro')),
-                button(t('connect'),()=>act('connect'),{primary:true,disabled:busy||data.occupied}),help(t('noCapture'))) :
-              h('div',{className:'sky-section sky-stack'},
-                !state.active && h(React.Fragment,null,
-                  h('h3',null,t('settings')),
-                  h('div',{className:'sky-modes',role:'group','aria-label':t('settings')},
-                    ...['guide','assist'].map(value => h('button',{type:'button',className:'sky-btn',key:value,'aria-pressed':mode===value,onClick:()=>setMode(value),disabled:busy},t(value)))),
-                  help(t(mode==='guide'?'guideHelp':'assistHelp')),
-                  h('label',{className:'sky-field'},t('display'),h('select',{value:selected,onChange:e=>setDisplay(e.target.value),disabled:busy},!state.displays?.length&&h('option',{value:''},t('choose')),...(state.displays||[]).map(d=>h('option',{key:d.id,value:String(d.id)},d.name)))),
-                  mode==='assist'&&h('label',{className:'sky-field'},t('authorization'),h('select',{value:authorization,onChange:e=>setAuthorization(e.target.value),disabled:busy},h('option',{value:'per-action'},t('perAction')),h('option',{value:'session'},t('session'))),help(t('grantHelp'))),
-                  h('label',{className:'sky-check'},h('input',{type:'checkbox',checked:shareImages,onChange:e=>setShareImages(e.target.checked),disabled:busy}),h('span',null,t('images'),help(t('imagesHelp')))),
-                  button(t(mode==='assist'&&authorization==='session'?'startSession':'start'),()=>command('start',{mode,authorization,displayId:Number(selected),shareImages}),{primary:true,disabled:busy||!selected})
-                ),
-                state.active && h('div',{className:'sky-stack'},help(t(state.mode==='assist'?'assist':'guide')+' · '+(state.mode==='assist'?t(state.authorization==='session'?'session':'perAction'):t('guideHelp'))),help(t('close'))),
-                h('div',{className:'sky-permissions'},...['screenPermission','accessibility'].map((label,i)=>h('div',{key:label},h('span',null,t(label)),h('span',{className:'sky-muted'},t(state[i===0?'screenPermission':'accessibilityPermission']?'granted':'missing'))))),
-                !state.active && button(t('refresh'),()=>command('refresh'),{small:true})
-              ),
-              approval&&h('div',{className:'sky-approval',role:'alert'},h('h3',null,t('approval')),h('p',null,approval.action.reason),help(approval.app),h('pre',null,JSON.stringify(approval.action,null,2)),help(t('focusHelp')),h('div',{className:'sky-row'},button(t('reject'),()=>command('reject',{requestId:approval.requestId})),button(t('approve'),()=>command('approve',{requestId:approval.requestId}),{primary:true}))),
-              h('div',{className:'sky-section'},h('h3',null,t('preview')),h('div',{className:'sky-preview'},frame?.jpeg?h('img',{src:'data:image/jpeg;base64,'+frame.jpeg,alt:t('previewAlt')}):h('div',{className:'sky-empty'},h(Icon,{size:32}),h('div',null,t('empty')),help(t('emptyHelp')))),frame&&h('div',{className:'sky-preview-caption'},h('span',null,frame.app),h('span',null,frame.observationMode))),
-              state.active&&h('div',{className:'sky-section sky-stack'},h('h3',null,t('draft')),h('textarea',{className:'sky-textarea',value:draft,onChange:e=>setDraft(e.target.value),placeholder:t('placeholder'),'aria-label':t('draft'),maxLength:8000}),h('div',{className:'sky-row'},button(t(state.microphoneActive?'voiceStop':'voice'),()=>command('mic'),{small:true}),button(t('send'),async()=>{if (await command('send',{text:draft})) setDraft('');},{small:true,disabled:busy||!draft.trim()}))),
-              data.notice&&h('p',{className:'sky-notice',role:'status'},data.notice),
+              h('div',{className:'sky-section sky-stack'},h('h3',null,t('native')),help(t('intro')),help(t('permissions')),
+                state.occupied&&help(t('occupied')),
+                (!state.connected||state.stopped)&&h(Button,{primary:true,disabled:busy||state.stopping||state.occupied,onClick:()=>act('connect')},t(state.stopped?'resume':'connect'))),
+              h('div',{className:'sky-section sky-stack'},h('h3',null,t('target')),help(state.app||t('empty')),
+                state.windowId&&help(t('window')+' '+state.windowId),help(t('preview'))),
+              h('div',{className:'sky-section sky-stack'},h('h3',null,t('metrics')),
+                ...['nativeCalls','succeededCalls','failedCalls','programCalls','screenshotCalls','accessibilityReads'].map(key=>h('div',{className:'sky-row',key},h('span',null,t(key)),h('strong',null,String(metrics[key]||0)))),help(t('metricsHelp'))),
+              h('div',{className:'sky-section sky-stack'},h('h3',null,t('operations')),
+                !(state.operations||[]).length&&help(t('empty')),
+                ...(state.operations||[]).map((op,i)=>h('div',{className:'sky-row',key:i},h('code',null,op.method),help(op.app||''),help(t(op.phase)))),
+                help(t('feedback'))),
               (error||data.error)&&h('p',{className:'sky-notice sky-error',role:'alert'},error||data.error),
-              data.error&&button(t('retry'),()=>store.retry(),{small:true})
-            ),
-            h('div',{className:'sky-footer'},help(t(state.active?'footer':'version')),button(t('stop'),()=>command('stop'),{small:true,disabled:!state.connected}))
-          );
+              data.error&&h(Button,{small:true,onClick:()=>store.retry()},t('retry'))),
+            h('div',{className:'sky-footer'},help(t('version')),h(Button,{small:true,disabled:busy||state.stopping||!state.connected||state.stopped,onClick:()=>act('command',{command:'stop'})},t('stop'))));
         }
         ctx.effect(() => ctx.sidebarRightTabs.register({id:ID,kind:'skybridge',title:()=>t('title'),keepMounted:true,guide:[{id:'skybridge',order:35,title:()=>t('title'),description:()=>t('description'),icon:Icon}]}),'skybridge.tab');
         ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab',()=>ctx.slots.register({name:'sidebar.right.pane.tab',key:ID,locale:NS},Panel)),'skybridge.panel');
