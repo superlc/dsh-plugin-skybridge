@@ -30,7 +30,9 @@
     "scripts/check-next.mjs",
     "test",
     "docs/CHANGELOG.md",
-    "docs/TASK-BENCHMARK.md"
+    "docs/TASK-BENCHMARK.md",
+    "docs/SKYDIVE-DESIGN.md",
+    "scripts/benchmark-workflow.mjs"
   ],
   "dsh": {
     "bundle": {
@@ -86,6 +88,7 @@
   "scripts": {
     "test": "node --test test/next-*.test.js test/metadata.test.js",
     "check": "node scripts/check-next.mjs",
+    "benchmark:workflow": "node scripts/benchmark-workflow.mjs",
     "pack:plugin": "npm pack --ignore-scripts"
   },
   "devDependencies": {

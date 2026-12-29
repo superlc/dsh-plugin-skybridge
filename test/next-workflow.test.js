@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCuaApi } from '@deepseek-ai/dsh-cua/api';
-import { observeWindow, clickAndObserve, fillAndVerify } from '../src/workflow.js';
+import { observeWindow, clickAndObserve, fillAndVerify, invokeAndObserve, runWorkflow } from '../src/workflow.js';
 
 async function fixture(trees = ['[field] value=项目 A']) {
   const calls = []; let reads = 0;
@@ -77,4 +77,141 @@ test('dispatched=false never claims exact field success even if the expected val
 test('verification callback failure preserves posted-input and observation evidence',async()=>{
   const r=await fillAndVerify({windowId:'window',setValue:async()=>({dispatched:true}),getAccessibilityTree:async()=> '[field] value=A'},'field','A',{verifyValue:()=>{throw new Error('format changed');}});
   assert.equal(r.executed,true);assert.equal(r.observation.tree,'[field] value=A');assert.equal(r.verificationError,'format changed');assert.equal(r.fieldVerification.status,'unverified');
+});
+
+// Short workflows use real public CUA objects; only the native dispatcher is simulated.
+test('exact field predicate waits for delayed value without replaying setValue', async () => {
+  const { window, calls } = await fixture(['[field] value=old', '[field] value=old', '[field] value=项目 A']);
+  await window.getAccessibilityTree(); calls.length = 0;
+  const result = await fillAndVerify(window, 'field', '项目 A', { pollMs:50, timeoutMs:400, verifyValue:(tree,text)=>tree === '[field] value=' + text });
+  assert.equal(result.fieldVerification.status, 'matched');
+  assert.deepEqual(calls.map(op=>op.method), ['setValue','getState','getState']);
+});
+test('predicate contract rejects async results and preserves observation for diagnosis', async () => {
+  const { window } = await fixture();
+  const result = await observeWindow(window, { expect:async()=>true });
+  assert.equal(result.condition.status, 'error'); assert.match(result.condition.error, /boolean/);
+  assert.equal(typeof result.tree, 'string');
+});
+test('local reads are bounded independently of time and unchanged reads back off', async () => {
+  const { window, calls } = await fixture(['waiting']); calls.length=0;
+  const result = await observeWindow(window, { expect:()=>false, pollMs:50, maxPollMs:100, maxReads:3, timeoutMs:1000, includeTree:false });
+  assert.equal(result.condition.reason, 'read_limit'); assert.equal(result.metrics.accessibilityReads, 3);
+  assert.equal(result.metrics.unchangedReads, 2); assert.ok(result.metrics.waitMs >= 140);
+  assert.equal(result.tree, undefined); assert.equal(result.metrics.returnedTreeChars, 0);
+  assert.equal(calls.length, 3);
+});
+test('observed default action uses native invoke with no pointer fallback', async () => {
+  const { window, calls } = await fixture(); await window.getAccessibilityTree(); calls.length=0;
+  const result = await invokeAndObserve(window, 'field', { expectText:'项目 A' });
+  assert.equal(result.executed, true); assert.deepEqual(calls.map(op=>op.method), ['invoke','getState']);
+});
+test('one workflow resolves changed IDs from each fresh snapshot and returns compact evidence', async () => {
+  const { window, calls } = await fixture(['[first] value=old', '[second] value=A', '[done] value=B']); calls.length=0;
+  const result = await runWorkflow(window, [
+    {kind:'fill', text:'A', resolveTarget:tree=>tree.startsWith('[first]') ? 'first' : [], expect:tree=>tree==='[second] value=A'},
+    {kind:'fill', text:'B', resolveTarget:tree=>tree.startsWith('[second]') ? 'second' : [], expect:tree=>tree==='[done] value=B'},
+  ], { includeImage:true });
+  assert.equal(result.status, 'completed'); assert.equal(result.completedSteps, 2); assert.equal(result.tree, undefined);
+  assert.deepEqual(calls.map(op=>op.method), ['getState','setValue','getState','setValue','getState','screenshot']);
+  assert.deepEqual(calls.filter(op=>op.method==='setValue').map(op=>[op.params.elementId,op.params.snapshotId]), [['first','snapshot-0'],['second','snapshot-1']]);
+  assert.equal(result.metrics.accessibilityReads, 3); assert.equal(result.metrics.screenshotCalls, 1);
+  assert.ok(!JSON.stringify(result).includes('value=B'));
+});
+test('ambiguous target or failed precondition stops before any input', async () => {
+  for (const step of [
+    {kind:'invoke',resolveTarget:()=>['a','b'],expect:()=>true},
+    {kind:'invoke',resolveTarget:()=>[],expect:()=>true},
+    {kind:'invoke',before:()=>false,resolveTarget:()=> 'a',expect:()=>true},
+  ]) {
+    const { window, calls } = await fixture(); calls.length=0;
+    const result = await runWorkflow(window,[step]);
+    assert.equal(result.status,'stopped'); assert.equal(result.metrics.actionCalls,0);
+    assert.deepEqual(calls.map(op=>op.method),['getState']);
+  }
+});
+test('postcondition timeout prevents next input and retains fresh recovery state', async () => {
+  const { window, calls } = await fixture(['waiting']); calls.length=0;
+  const step={kind:'invoke',resolveTarget:()=> 'field',expect:()=>false};
+  const result=await runWorkflow(window,[step,step],{timeoutMs:0});
+  assert.equal(result.reason,'postcondition');assert.equal(result.completedSteps,0);
+  assert.equal(result.tree,'waiting');assert.match(result.recovery,/重放/);
+  assert.deepEqual(calls.map(op=>op.method),['getState','invoke','getState']);
+});
+test('uncertain input is not replayed, and obsolete pre-action tree is discarded', async () => {
+  let actions=0;
+  const window={windowId:'window',getAccessibilityTree:async()=> '[field]',invoke:async()=>{actions++;throw new Error('partial input');}};
+  const step={kind:'invoke',resolveTarget:()=> 'field',expect:()=>true};
+  const result=await runWorkflow(window,[step,step]);
+  assert.equal(actions,1);assert.equal(result.reason,'action_error');assert.equal(result.steps[0].inputUncertain,true);
+  assert.equal(result.tree,undefined);assert.match(result.error,/partial input/);
+});
+test('failure to observe posted input never triggers a second action', async () => {
+  let actions=0, reads=0;
+  const window={getAccessibilityTree:async()=>{if(reads++)throw new Error('lost window');return '[field]';},invoke:async()=>{actions++;return {dispatched:true};}};
+  const step={kind:'invoke',resolveTarget:()=> 'field',expect:()=>true};
+  const result=await runWorkflow(window,[step,step]);
+  assert.equal(actions,1);assert.equal(result.steps[0].executed,true);assert.equal(result.tree,undefined);
+  assert.equal(result.status,'stopped');assert.match(result.error,/lost window/);
+});
+test('cancel during input stops workflow and never captures an image or another input', async () => {
+  const controller=new AbortController();let images=0, actions=0;
+  const window={getAccessibilityTree:async()=> '[field]',invoke:async()=>{actions++;controller.abort(new Error('user stop'));return {dispatched:true};},getScreenshot:async()=>{images++;}};
+  const step={kind:'invoke',resolveTarget:()=> 'field',expect:()=>true};
+  const result=await runWorkflow(window,[step,step],{signal:controller.signal,includeImage:true});
+  assert.equal(result.status,'cancelled');assert.equal(actions,1);assert.equal(images,0);assert.equal(result.tree,undefined);
+});
+test('non-dispatched action does not complete workflow despite matching text', async () => {
+  let actions=0;
+  const window={getAccessibilityTree:async()=> '[field]',invoke:async()=>{actions++;return {dispatched:false};}};
+  const step={kind:'invoke',resolveTarget:()=> 'field',expect:()=>true};
+  const result=await runWorkflow(window,[step,step]);
+  assert.equal(result.reason,'not_dispatched');assert.equal(result.completedSteps,0);assert.equal(actions,1);
+});
+test('whole program budget is checked after reads and before dispatch', async () => {
+  let actions=0;
+  const window={getAccessibilityTree:async()=>{await new Promise(resolve=>setTimeout(resolve,30));return '[field]';},invoke:async()=>{actions++;}};
+  const step={kind:'invoke',resolveTarget:()=> 'field',expect:()=>true};
+  const result=await runWorkflow(window,[step],{budgetMs:10});
+  assert.equal(result.reason,'budget');assert.equal(actions,0);
+});
+test('invalid later step is rejected before first input, and empty budget performs no reads', async () => {
+  const { window, calls } = await fixture(); calls.length=0;
+  const step={kind:'invoke',resolveTarget:()=> 'field',expect:()=>true};
+  await assert.rejects(runWorkflow(window,[step,{...step,kind:'fill',text:'A\nB'}]),/单行/);
+  assert.equal(calls.length,0);
+  const result=await runWorkflow(window,[step],{budgetMs:0});assert.equal(result.reason,'budget');assert.equal(calls.length,0);
+});
+test('field verification and a separate UI condition report independent evidence', async () => {
+  const {window}=await fixture(['[field] value=A']);await window.getAccessibilityTree();
+  const result=await fillAndVerify(window,'field','A',{timeoutMs:0,expectText:'saved',verifyValue:(tree,text)=>tree==='[field] value='+text});
+  assert.equal(result.fieldVerification.status,'matched');assert.equal(result.observation.condition.status,'timeout');
+});
+test('failed dispatch observes once without waiting for a value that was not sent', async () => {
+  let reads=0;const window={setValue:async()=>({dispatched:false}),getAccessibilityTree:async()=>{reads++;return 'old';}};
+  const result=await fillAndVerify(window,'field','A',{verifyValue:()=>false});
+  assert.equal(result.fieldVerification.status,'unverified');assert.equal(reads,1);
+});
+test('postcondition callback error retains fresh state and stops later input', async () => {
+  const {window,calls}=await fixture(['[field] value=A']);calls.length=0;
+  const step={kind:'invoke',resolveTarget:()=>'field',expect:()=>{throw new Error('changed format');}};
+  const result=await runWorkflow(window,[step,step]);
+  assert.equal(result.reason,'postcondition');assert.equal(result.tree,'[field] value=A');
+  assert.equal(result.steps[0].condition.error,'changed format');
+  assert.equal(calls.filter(op=>op.method==='invoke').length,1);
+});
+test('budget expiring during input stops before further reads or input', async () => {
+  let reads=0,actions=0;
+  const window={getAccessibilityTree:async()=>{reads++;return '[field]';},invoke:async()=>{actions++;await new Promise(resolve=>setTimeout(resolve,30));return {dispatched:true};}};
+  const step={kind:'invoke',resolveTarget:()=>'field',expect:()=>true};
+  const result=await runWorkflow(window,[step,step],{budgetMs:10});
+  assert.equal(result.reason,'budget');assert.equal(result.tree,undefined);
+  assert.equal(actions,1);assert.equal(reads,1);assert.equal(result.steps[0].executed,true);
+});
+test('final screenshot failure preserves verified steps without replaying input', async () => {
+  let actions=0;
+  const window={getAccessibilityTree:async()=>'[field]',invoke:async()=>{actions++;return {dispatched:true};},getScreenshot:async()=>{throw new Error('attachment unavailable');}};
+  const result=await runWorkflow(window,[{kind:'invoke',resolveTarget:()=>'field',expect:()=>true}],{includeImage:true});
+  assert.equal(result.status,'stopped');assert.equal(result.completedSteps,1);
+  assert.match(result.error,/attachment unavailable/);assert.equal(actions,1);assert.equal(result.tree,'[field]');
 });
