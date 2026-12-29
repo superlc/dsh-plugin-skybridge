@@ -1,6 +1,10 @@
-# 0.3.0 迁移说明
+# 0.3.1 迁移说明
 
-将 0.3.0-next.2 的原生 Next CUA 实现提升为正式版。npm 默认安装通过 latest 标签获取 0.3.0；运行接口与最低 SDK 要求保持一致。
+0.3.1 在 0.3.0 原生 Next CUA 实现上增加条件驱动等待、invokeAndObserve 和逐步验证的 runWorkflow。成功流程默认返回精简证据，失败与取消不自动重放输入。安装命令为 `dsh plugin add dsh-plugin-skybridge`；详见 [Skydive 设计说明](SKYDIVE-DESIGN.md)。
+
+# 0.3.0 原生 CUA 迁移
+
+将 0.3.0-next.2 的原生 Next CUA 实现提升为正式版。0.3.0 起默认使用原生 Next CUA；运行接口与最低 SDK 要求保持一致。
 
 最低 SDK：`0.3.0-rc.3`。所有 DSH peer 使用 `>=0.3.0-rc.3`，不写死版本、不设置上限；DSH 的兼容检查包含预发布版本。rc.3 与 rc.5 已验证，其他更高版本允许安装，仍需随其 API 变化进行验证。状态中的 sdk 字段读取实际加载的 CUA 包版本。
 

@@ -2,7 +2,7 @@
 
 本版本要求 Harness SDK **0.3.0-rc.3 及以上**，依赖范围为 `>=0.3.0-rc.3`，不设置上限。它直接使用 Next 自带的 Computer Use；不再运行独立的 Skybridge Swift 截图和键鼠引擎。
 
-应用选择、窗口截图、辅助功能读取、输入、授权、实时预览、窗口边框和虚拟指针均由 Next 原生 CUA 提供。Skybridge 提供内嵌状态面板、会话停止与 PTC 内的本地验证；当前源码进一步支持逐步验证的短流程，减少中间结果交回模型。
+应用选择、窗口截图、辅助功能读取、输入、授权、实时预览、窗口边框和虚拟指针均由 Next 原生 CUA 提供。Skybridge 提供内嵌状态面板、会话停止与 PTC 内的本地验证；0.3.1 进一步支持逐步验证的短流程，减少中间结果交回模型。
 
 ## 安装
 
@@ -12,7 +12,7 @@
 dsh plugin add dsh-plugin-skybridge
 ```
 
-默认安装跟随 npm 的 `latest` 标签，0.3.0 正式版使用原生 Next CUA。固定安装本次正式版可使用 `dsh plugin add dsh-plugin-skybridge@0.3.0`；`next` 标签保留预发布版本。低于 rc.3 的 SDK 会被 peerDependencies 拒绝。DSH 的版本检查包含预发布版本，rc.3、rc.5 和更高版本均可通过此范围。插件不安装第二份 CUA provider，不修改 Next 的授权设置。
+默认安装跟随 npm 的 `latest` 标签，0.3.1 正式版使用原生 Next CUA。固定安装本次正式版可使用 `dsh plugin add dsh-plugin-skybridge@0.3.1`；`next` 标签保留预发布版本。低于 rc.3 的 SDK 会被 peerDependencies 拒绝。DSH 的版本检查包含预发布版本，rc.3、rc.5 和更高版本均可通过此范围。插件不安装第二份 CUA provider，不修改 Next 的授权设置。
 
 ## 使用
 
@@ -36,7 +36,7 @@ dsh plugin add dsh-plugin-skybridge
 
 输入失败可能已经产生部分输入；观察失败保留已执行的操作结果。两种情况均不自动重复输入。
 
-本地源码新增的 `expect(tree)` 与 `verifyValue(tree,text)` 在每次读取时执行，必须同步返回布尔值。相同状态会延长轮询间隔；默认 `maxReads:20` 限制读取次数。`runWorkflow` 默认总预算 15 秒，遇到目标歧义、条件未匹配、取消或未派发立即停止。它只验证调用者的后置条件，持久保存和整任务结果仍需独立检查；遵守 Next 技能要求的单独复核/提交边界。详见 [Skydive 设计与程序示例](docs/SKYDIVE-DESIGN.md)。这些新增优化尚未发布至 npm，当前 `latest` 仍为 0.3.0。
+0.3.1 新增的 `expect(tree)` 与 `verifyValue(tree,text)` 在每次读取时执行，必须同步返回布尔值。相同状态会延长轮询间隔；默认 `maxReads:20` 限制读取次数。`runWorkflow` 默认总预算 15 秒，遇到目标歧义、条件未匹配、取消或未派发立即停止。它只验证调用者的后置条件，持久保存和整任务结果仍需独立检查；遵守 Next 技能要求的单独复核/提交边界。详见 [Skydive 设计与程序示例](docs/SKYDIVE-DESIGN.md)。
 
 ## 验证
 
